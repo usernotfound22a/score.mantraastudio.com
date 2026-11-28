@@ -96,7 +96,7 @@
       console.error('Socket.IO client not loaded');
       return null;
     }
-    const socket = window.io({ transports: ['websocket', 'polling'], reconnection: true });
+    const socket = window.io({ path: '/api/server/socket.io', transports: ['websocket'], reconnection: true });
     socket.on('connect', () => {
       socket.emit('join:overlays');
       socket.emit('request:theme');

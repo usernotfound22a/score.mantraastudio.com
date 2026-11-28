@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const bool = (value, fallback = false) => {
   if (value === undefined || value === '') return fallback;

@@ -7,8 +7,9 @@ const logger = require('../utils/logger');
 
 function initSocket(httpServer) {
   const io = new Server(httpServer, {
+    path: '/api/server/socket.io',
     cors: { origin: '*', methods: ['GET', 'POST'] },
-    transports: ['websocket', 'polling'],
+    transports: ['websocket'],
     pingInterval: 10000,
     pingTimeout: 5000
   });
