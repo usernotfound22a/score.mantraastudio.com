@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Boundary Popup Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .bd-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .bd-rays {
+    position:absolute; width:980px; height:980px; border-radius:50%; opacity:.22;
+    background:repeating-conic-gradient(from 0deg, var(--bd,#7c3aed) 0deg 7deg, transparent 7deg 22deg);
+    animation:bd-spin 14s linear infinite; pointer-events:none;
+  }
+  .bd-card {
+    --bd:#7c3aed;
+    position:relative; min-width:880px; padding:58px 90px 52px; text-align:center;
+    border-radius:36px; background:linear-gradient(140deg,rgba(9,13,30,.92),rgba(21,24,54,.88));
+    border:3px solid var(--bd); box-shadow:0 0 90px rgba(0,0,0,.7), inset 0 0 80px rgba(255,255,255,.04);
+    opacity:0; transform:scale(.55) translateY(50px);
+  }
+  .bd-card.enter { animation:bd-enter .62s cubic-bezier(.18,.9,.25,1.25) forwards; }
+  .bd-card.leaving { animation:bd-leave .42s ease-in forwards; }
+  .bd-card.type-four { --bd:#3b82f6; }
+  .bd-card.type-six { --bd:#7c3aed; }
+  .bd-card.type-wicket { --bd:#ef4444; }
+  .bd-card.type-milestone,.bd-card.type-team_milestone { --bd:#f59e0b; }
+  .bd-card.type-free_hit { --bd:#fbbf24; }
+  .bd-card.type-result { --bd:#22c55e; }
+  .bd-card.type-toss,.bd-card.type-info { --bd:#22d3ee; }
+  .bd-kicker { font-size:22px; font-weight:900; letter-spacing:.42em; text-transform:uppercase; color:var(--bd); margin-bottom:12px; }
+  .bd-word { font-size:170px; line-height:1; font-weight:900; letter-spacing:-.06em; color:#fff; animation:bd-glow 1.1s ease-in-out infinite alternate; }
+  .bd-detail { margin-top:24px; font-size:34px; font-weight:800; letter-spacing:.01em; opacity:.92; }
+  .bd-bar { position:absolute; left:0; right:0; bottom:0; height:10px; border-radius:0 0 32px 32px; background:var(--bd); box-shadow:0 0 32px var(--bd); }
+  @keyframes bd-enter {
+    0% { opacity:0; transform:scale(.55) translateY(50px); }
+    65% { opacity:1; transform:scale(1.06) translateY(0); }
+    100% { opacity:1; transform:scale(1) translateY(0); }
+  }
+  @keyframes bd-leave { to { opacity:0; transform:scale(1.12); } }
+  @keyframes bd-glow { from { text-shadow:0 0 18px rgba(255,255,255,.18); } to { text-shadow:0 0 46px var(--bd), 0 0 90px var(--bd); } }
+  @keyframes bd-spin { to { transform:rotate(360deg); } }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="bd-stage">
+      <div class="bd-rays" id="bd-rays"></div>
+      <div class="bd-card" id="bd-card">
+        <div class="bd-kicker" id="bd-kicker">Cricket Live</div>
+        <div class="bd-word" id="bd-word">FOUR</div>
+        <div class="bd-detail" id="bd-detail"></div>
+        <div class="bd-bar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var card = document.getElementById('bd-card');
+  var matchId = OV.matchIdFromQuery();
+  var queue = [];
+  var playing = false;
+  var hideTimer = null;
+  var exitTimer = null;
+  var currentToken = 0;
+  var lastState = null;
+  var visible = true;
+  var ALLOWED = ['four', 'six', 'wicket', 'milestone', 'team_milestone', 'free_hit', 'result', 'toss', 'info'];
+  var handleControl = OV.setupControl('boundary', root, function (next) { visible = next; });
+
+  function onControl(payload) {
+    handleControl(payload);
+    if (!visible) {
+      queue = [];
+      playing = false;
+      currentToken += 1;
+      clearTimeout(hideTimer);
+      clearTimeout(exitTimer);
+      card.classList.remove('enter', 'leaving');
+      card.style.opacity = '0';
+    }
+  }
+
+  function cleanLabel(label) {
+    return String(label || '').replace(/^(FOUR|SIX|WICKET|MILESTONE|RESULT)\s*:\s*/i, '').replace(/_/g, ' ').trim();
+  }
+
+  function detailFor(event, playerName) {
+    var type = String(event.type || '').toLowerCase();
+    var label = cleanLabel(event.label);
+    var over = event.overLabel || event.over_label ? ' · Over ' + (event.overLabel || event.over_label) : '';
+    if (type === 'wicket') {
+      return (playerName ? 'Dismissed: ' + playerName : '') +
+        (label ? (playerName ? ' · ' : '') + label : '') || 'Wicket';
+    }
+    if (type === 'four' || type === 'six') {
+      return (playerName ? playerName + ' · ' : '') + (label || (type === 'four' ? 'Four runs' : 'Six runs')) + over;
+    }
+    if (type === 'milestone' || type === 'team_milestone') {
+      return (playerName ? playerName + ' · ' : '') + (label || 'Milestone') + over;
+    }
+    return label || playerName || OV.eventTypeLabel(type).toLowerCase();
+  }
+
+  function show(event) {
+    var type = String(event.type || 'four').toLowerCase();
+    var token = ++currentToken;
+    card.className = 'bd-card type-' + type;
+    card.style.opacity = '';
+    OV.updateText('bd-kicker', 'Cricket Live');
+    OV.updateText('bd-word', OV.eventTypeLabel(type));
+    OV.updateText('bd-detail', detailFor(event, OV.playerNameFromState(event.playerId, lastState)));
+    void card.offsetWidth;
+    card.classList.add('enter');
+    if (event.playerId && !OV.playerNameFromState(event.playerId, lastState)) {
+      OV.fetchPlayerName(event.playerId).then(function (name) {
+        if (name && token === currentToken) OV.updateText('bd-detail', detailFor(event, name));
+      });
+    }
+    hideTimer = setTimeout(function () {
+      if (token !== currentToken) return;
+      card.classList.remove('enter');
+      card.classList.add('leaving');
+      exitTimer = setTimeout(function () {
+        if (token !== currentToken) return;
+        card.classList.remove('leaving');
+        card.style.opacity = '0';
+        next();
+      }, 420);
+    }, 2800);
+  }
+
+  function next() {
+    if (!visible) return;
+    if (!queue.length) { playing = false; return; }
+    playing = true;
+    show(queue.shift());
+  }
+
+  function enqueue(events) {
+    if (!visible || !Array.isArray(events)) return;
+    events.forEach(function (event) {
+      var type = String((event && event.type) || '').toLowerCase();
+      if (ALLOWED.indexOf(type) !== -1) queue.push(event);
+    });
+    if (!playing) next();
+  }
+
+  function onEvent(payload) {
+    if (payload && Array.isArray(payload.events)) enqueue(payload.events);
+  }
+
+  function onState(state) {
+    lastState = state || lastState;
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: onState,
+    onEvent: onEvent,
+    onControl: onControl,
+    onTheme: function () {}
+  });
+  OV.initialTheme();
+  OV.fetchState(matchId).then(function (state) { if (state) onState(state); });
+
+  var preview = String(new URLSearchParams(location.search).get('preview') || '').toLowerCase();
+  if (ALLOWED.indexOf(preview) !== -1) {
+    var samples = {
+      four: { type: 'four', label: 'FOUR', overLabel: '12.4' },
+      six: { type: 'six', label: 'SIX', overLabel: '13.2' },
+      wicket: { type: 'wicket', label: 'WICKET: bowled', overLabel: '14.1' },
+      milestone: { type: 'milestone', label: '50 runs', overLabel: '15.3' },
+      team_milestone: { type: 'team_milestone', label: 'Team 100', overLabel: '16.2' },
+      free_hit: { type: 'free_hit', label: 'Free hit', overLabel: '17.1' },
+      result: { type: 'result', label: 'Team A won by 5 wickets' },
+      toss: { type: 'toss', label: 'Team A won the toss' },
+      info: { type: 'info', label: 'Update' }
+    };
+    setTimeout(function () { enqueue([samples[preview]]); }, 450);
+  }
+})();
+</script>
+</body>
+</html>

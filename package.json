@@ -1,0 +1,26 @@
+{
+  "name": "cricket-live-overlay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cricket live scoring engine and OBS browser-source overlay system",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/db/seed.js",
+    "backup": "node server/utils/backup-cli.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "obs-websocket-js": "^5.0.8",
+    "pdfkit": "^0.17.2",
+    "socket.io": "^4.8.1"
+  }
+}

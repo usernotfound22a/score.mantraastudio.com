@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cricket Live Score + OBS Overlay System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+</head>
+<body class="dashboard">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand"><span class="ball"></span><div>Cricket Live <small>OBS Overlay System</small></div></div>
+      <nav class="nav">
+        <a class="btn small" href="/scorer">Scorer</a>
+        <a class="btn small" href="/admin">Admin</a>
+        <a class="btn small" href="/api-docs.html">API Docs</a>
+      </nav>
+    </header>
+
+    <section class="card" style="margin-bottom:18px">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="stat-label">Current match</div>
+          <h1 id="matchTitle" style="margin:4px 0;font-size:28px">Loading...</h1>
+          <div class="muted" id="matchMeta"></div>
+        </div>
+        <div class="row" style="gap:26px">
+          <div><div class="stat-label">Score</div><div class="stat-value" id="scoreValue">-</div></div>
+          <div><div class="stat-label">Overs</div><div class="stat-value" id="oversValue">-</div></div>
+          <div><div class="stat-label">Status</div><div><span class="badge" id="statusBadge">-</span></div></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <label style="margin:0;flex:0 0 auto">Match</label>
+        <select id="matchSelect" style="max-width:420px"></select>
+        <button class="btn small" id="refreshBtn">Refresh</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:18px">
+      <h2>OBS Browser Source URLs</h2>
+      <p class="muted tiny">Use width 1920 and height 1080, enable transparent background, and append <span class="mono">?match=&lt;matchId&gt;</span>.</p>
+      <div class="grid cols-3" id="overlayLinks"></div>
+    </section>
+
+    <section class="grid cols-2">
+      <div class="card">
+        <h2>Quick actions</h2>
+        <div class="row">
+          <a class="btn primary" href="/scorer">Open scorer</a>
+          <a class="btn" href="/admin">Theme &amp; settings</a>
+          <a class="btn" href="/api-docs.html">REST + Socket API</a>
+        </div>
+        <h3 style="margin-top:20px">Match report</h3>
+        <div class="row">
+          <a class="btn small" id="pdfLink" href="#">PDF</a>
+          <a class="btn small" id="shareLink" href="#">Share SVG</a>
+          <a class="btn small" id="youtubeLink" href="#">YouTube text</a>
+        </div>
+      </div>
+      <div class="card">
+        <h2>System status</h2>
+        <div id="systemStatus" class="muted">Checking...</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const C = window.CricketCommon;
+      const overlays = [
+        ['scorebar', 'Bottom TV score bar'], ['batsman', 'Batter and bowler card'],
+        ['lastballs', 'This-over ball dots'], ['boundary', 'FOUR / SIX / WICKET popup'],
+        ['target', 'Chase / target bar'], ['toss', 'Toss and playing XI'],
+        ['summary', 'Full scorecard'], ['result', 'Result + Man of the Match'],
+        ['player', 'Player profile card (?id=playerId)']
+      ];
+      let matchId = C.getMatchId();
+      let socket = null;
+
+      function renderLinks() {
+        const container = document.getElementById('overlayLinks');
+        container.innerHTML = overlays.map(([slug, label]) => {
+          const url = `${location.origin}/overlay/${slug}?match=${encodeURIComponent(matchId)}`;
+          return `<div><div style="font-weight:700">${C.escapeHtml(label)}</div>
+            <div class="tiny mono muted" style="word-break:break-all">${C.escapeHtml(url)}</div>
+            <button class="btn small" data-copy="${C.escapeHtml(url)}">Copy</button></div>`;
+        }).join('');
+        container.querySelectorAll('[data-copy]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.textContent = 'Copied';
+            setTimeout(() => (button.textContent = 'Copy'), 1200);
+          });
+        });
+        document.getElementById('pdfLink').href = `/api/matches/${matchId}/report/pdf`;
+        document.getElementById('shareLink').href = `/api/matches/${matchId}/report/share.svg`;
+        document.getElementById('youtubeLink').href = `/api/matches/${matchId}/report/youtube`;
+      }
+
+      function renderState(state) {
+        if (!state) return;
+        document.getElementById('matchTitle').textContent = state.match.title;
+        document.getElementById('matchMeta').textContent =
+          `${state.match.teamA.name} vs ${state.match.teamB.name} - ${state.match.venue || 'Ground'} - ${state.match.overs} overs`;
+        document.getElementById('scoreValue').textContent = `${state.innings.runs}/${state.innings.wickets}`;
+        document.getElementById('oversValue').textContent = state.innings.overs;
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = state.match.status.toUpperCase().replace('_', ' ');
+        badge.className = `badge ${state.match.status === 'live' ? 'live' : ''}`;
+      }
+
+      async function loadMatches() {
+        const select = document.getElementById('matchSelect');
+        const matches = await C.api('/matches');
+        select.innerHTML = matches.map((m) =>
+          `<option value="${m.id}" ${m.id === matchId ? 'selected' : ''}>${C.escapeHtml(m.title)} - ${m.status}</option>`
+        ).join('');
+        select.addEventListener('change', () => {
+          matchId = select.value;
+          C.setMatchId(matchId);
+          renderLinks();
+          if (socket) {
+            socket.emit('unsubscribe:match', select.dataset.previous);
+            socket.emit('subscribe:match', matchId);
+          }
+          select.dataset.previous = matchId;
+          C.api(`/matches/${matchId}/state`).then(renderState).catch(() => {});
+        });
+        select.dataset.previous = matchId;
+      }
+
+      async function init() {
+        await C.loadTheme();
+        renderLinks();
+        await loadMatches();
+        C.api(`/matches/${matchId}/state`).then(renderState).catch(() => {});
+        C.api('/config').then((cfg) => {
+          document.getElementById('systemStatus').innerHTML = `
+            <div>API: <b>online</b></div>
+            <div>Authentication: <b>${cfg.authEnabled ? 'enabled' : 'disabled'}</b></div>
+            <div>Cricket API connector: <b>${cfg.integrations.cricketApi ? 'enabled' : 'off'}</b></div>
+            <div>OBS WebSocket: <b>${cfg.integrations.obs ? 'enabled' : 'off'}</b></div>
+            <div>YouTube title sync: <b>${cfg.integrations.youtube ? 'enabled' : 'off'}</b></div>`;
+        }).catch(() => {
+          document.getElementById('systemStatus').textContent = 'API offline';
+        });
+        socket = C.connectSocket({
+          matchId: () => matchId,
+          onState: renderState
+        });
+      }
+      document.getElementById('refreshBtn').addEventListener('click', () => location.reload());
+      init().catch((error) => {
+        document.getElementById('matchTitle').textContent = error.message;
+      });
+    })();
+  </script>
+</body>
+</html>

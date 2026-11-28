@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REST API Docs | Cricket Live</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .doc-card { margin-top: 12px; }
+    .doc-card p { margin: 8px 0; }
+    .method {
+      display: inline-block; min-width: 54px; text-align: center; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #fff;
+    }
+    .method.get { background: #2563eb; }
+    .method.post { background: #16a34a; }
+    .method.put { background: #d97706; }
+    .method.delete { background: #dc2626; }
+    .path { font-weight: 800; font-size: 14px; word-break: break-all; }
+    .auth-tag { font-size: 10px; font-weight: 800; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; }
+    pre {
+      margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(15,23,42,.72); color: inherit; font-size: 12px; line-height: 1.55;
+      white-space: pre-wrap; word-break: break-word; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    body.light pre { background: #f8fafc; }
+    .stat-label { margin: 8px 0 5px; }
+    .toc a { display: block; padding: 4px 0; font-size: 13px; }
+    .console-output { min-height: 90px; max-height: 360px; overflow: auto; }
+    h2.section-title { margin: 30px 0 4px; font-size: 22px; }
+  </style>
+</head>
+<body class="dashboard">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="ball"></span>
+        <div>API Docs<small>Cricket Live Overlay System v1.0.0</small></div>
+      </div>
+      <nav class="nav">
+        <a class="btn small" href="/">Home</a>
+        <a class="btn small" href="/scorer">Scorer</a>
+        <a class="btn small" href="/admin">Admin</a>
+        <button id="docsDarkToggle" class="btn small" type="button">Light</button>
+      </nav>
+    </header>
+
+    <div class="grid cols-4">
+      <div class="card" style="grid-column: span 3;">
+        <h1 style="margin: 0 0 8px; font-size: 28px;">REST API documentation</h1>
+        <p class="muted">Base URL: <code class="mono">http://localhost:3000/api</code>. All paths below are relative to that base. Responses are JSON unless the endpoint states otherwise.</p>
+        <p class="muted tiny">The shared browser helper <code class="mono">window.CricketCommon.api(path, options)</code> automatically prefixes <code class="mono">/api</code>, sends JSON bodies, and attaches the Bearer token from local storage.</p>
+      </div>
+      <div class="card toc">
+        <h3>Contents</h3>
+        <a href="#auth">Authentication</a>
+        <a href="#system">System</a>
+        <a href="#teams">Teams</a>
+        <a href="#players">Players</a>
+        <a href="#series">Series</a>
+        <a href="#matches">Matches</a>
+        <a href="#scoring">Scoring actions</a>
+        <a href="#reports">Reports</a>
+        <a href="#career">Career and leaderboards</a>
+        <a href="#points">Points</a>
+        <a href="#appearance">Theme and language</a>
+        <a href="#data">Export and backup</a>
+        <a href="#integrations">External and integrations</a>
+        <a href="#sockets">Socket.IO events</a>
+        <a href="#obs">OBS setup</a>
+        <a href="#console">Try it console</a>
+      </div>
+    </div>
+
+    <div id="console" class="card" style="margin-top: 16px;">
+      <h2>Try it</h2>
+      <p class="muted tiny">Runs real browser requests with <code class="mono">CricketCommon.api</code> using your current session token. Every "Try it" button below sends its result here.</p>
+      <div class="row">
+        <select id="tryEndpoint" aria-label="Endpoint to try">
+          <option value="/health">GET /health</option>
+          <option value="/config">GET /config</option>
+          <option value="/teams">GET /teams</option>
+          <option value="/players">GET /players</option>
+          <option value="/series">GET /series</option>
+          <option value="/matches">GET /matches</option>
+          <option value="/leaderboard/batsmen?limit=5">GET /leaderboard/batsmen?limit=5</option>
+          <option value="/points/series_demo">GET /points/series_demo</option>
+          <option value="/theme">GET /theme</option>
+          <option value="/language">GET /language</option>
+          <option value="/external/score">GET /external/score</option>
+        </select>
+        <button id="runTryBtn" class="btn primary" type="button">Run request</button>
+      </div>
+      <div class="stat-label">Response</div>
+      <pre id="tryOutput" class="console-output">Select an endpoint and run the request.</pre>
+    </div>
+
+    <h2 id="auth" class="section-title">Authentication</h2>
+    <div class="card">
+      <p>Send the token as <code class="mono">Authorization: Bearer &lt;token&gt;</code>. Roles: <code class="mono">admin</code> for administration, <code class="mono">admin</code> or <code class="mono">scorer</code> for scoring actions. Seeded accounts are <code class="mono">admin / admin123</code> and <code class="mono">scorer / scorer123</code>.</p>
+      <pre>curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'</pre>
+      <div class="stat-label">Response 200</div>
+      <pre>{
+  "token": "jwt-token-returned-by-login",
+  "user": { "id": "u_admin", "username": "admin", "role": "admin" }
+}</pre>
+      <p class="muted tiny">The response token value shown here is representative. Copy the real token from your own login response.</p>
+    </div>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/auth/login</code></div>
+      <p>Verify credentials. Sets an http-only cookie and returns a bearer token. Public endpoint.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "username": "admin", "password": "admin123" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "token": "jwt-string", "user": { "username": "admin", "role": "admin" } }</pre></div>
+      </div>
+      <p class="muted tiny">Response 401: <code class="mono">{ "error": "Invalid username or password" }</code></p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/auth/me</code></div>
+      <p>Return the user attached to the current token or cookie. When authentication is disabled, returns a local admin user.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>{ "user": { "id": "u_admin", "username": "admin", "role": "admin" } }</pre>
+    </article>
+
+    <h2 id="system" class="section-title">System</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/health</code><button class="btn small try" type="button" data-try="/health">Try it</button></div>
+      <p>Liveness probe. No authentication required.</p>
+      <div class="stat-label">curl</div><pre>curl http://localhost:3000/api/health</pre>
+      <div class="stat-label">Response 200</div>
+      <pre>{ "ok": true, "time": "2026-11-28T10:15:30.000Z" }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/config</code><button class="btn small try" type="button" data-try="/config">Try it</button></div>
+      <p>Feature flags and server version. No authentication required.</p>
+      <div class="stat-label">curl</div><pre>curl http://localhost:3000/api/config</pre>
+      <div class="stat-label">Response 200</div>
+      <pre>{
+  "authEnabled": true,
+  "publicScorer": false,
+  "defaultLanguage": "en",
+  "version": "1.0.0",
+  "integrations": { "cricketApi": false, "obs": true, "youtube": false }
+}</pre>
+    </article>
+
+    <h2 id="teams" class="section-title">Teams</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/teams</code><button class="btn small try" type="button" data-try="/teams">Try it</button></div>
+      <p>List all teams ordered by name. Public read-only endpoint.</p>
+      <div class="stat-label">curl</div><pre>curl http://localhost:3000/api/teams</pre>
+      <div class="stat-label">Response 200</div>
+      <pre>[
+  {
+    "id": "team_mumbai",
+    "name": "Mumbai Titans",
+    "short_name": "MT",
+    "logo_url": "/assets/team-red.svg",
+    "color": "#ef4444",
+    "created_at": "2026-01-01T00:00:00.000Z"
+  }
+]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/teams</code><span class="auth-tag">admin</span></div>
+      <p>Create a team. Supply an <code class="mono">id</code> to use a custom identifier.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">curl</div><pre>curl -X POST http://localhost:3000/api/teams \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Chennai Chargers","shortName":"CC","logoUrl":"/assets/team-blue.svg","color":"#2563eb"}'</pre></div>
+        <div><div class="stat-label">Response 201</div><pre>{ "id": "generated-uuid" }</pre></div>
+      </div>
+      <p class="muted tiny">Response 400 when <code class="mono">name</code> or <code class="mono">shortName</code> is missing.</p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method put">PUT</span><code class="path">/api/teams/:id</code><span class="auth-tag">admin</span></div>
+      <p>Update a team. Omitted fields keep their stored values.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "name": "Mumbai Titans", "shortName": "MT", "logoUrl": "/assets/team-red.svg", "color": "#ef4444" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "ok": true }</pre></div>
+      </div>
+      <p class="muted tiny">Response 404: <code class="mono">{ "error": "Team not found" }</code></p>
+    </article>
+
+    <h2 id="players" class="section-title">Players</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/players?teamId=team_mumbai</code><button class="btn small try" type="button" data-try="/players">Try it</button></div>
+      <p>List players, optionally filtered by team. Public read-only endpoint.</p>
+      <div class="stat-label">curl</div><pre>curl "http://localhost:3000/api/players?teamId=team_mumbai"</pre>
+      <div class="stat-label">Response 200</div>
+      <pre>[
+  {
+    "id": "p_m01",
+    "team_id": "team_mumbai",
+    "name": "Rohan Sharma",
+    "photo_url": "/assets/player.svg",
+    "role": "batsman",
+    "batting_style": "Right-hand bat",
+    "bowling_style": "Right-arm offbreak",
+    "jersey_no": 1,
+    "is_substitute": 0
+  }
+]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/players</code><span class="auth-tag">admin</span></div>
+      <p>Create a player. <code class="mono">name</code> and <code class="mono">teamId</code> are required.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{
+  "name": "New Player",
+  "teamId": "team_mumbai",
+  "photoUrl": "/assets/player.svg",
+  "role": "all-rounder",
+  "battingStyle": "Right-hand bat",
+  "bowlingStyle": "Right-arm medium",
+  "jerseyNo": 14,
+  "isSubstitute": false
+}</pre></div>
+        <div><div class="stat-label">Response 201</div><pre>{ "id": "generated-uuid" }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method put">PUT</span><code class="path">/api/players/:id</code><span class="auth-tag">admin</span></div>
+      <p>Update player identity, photo, styles, jersey number and substitute status.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "name": "Renamed Player", "role": "bowler", "bowlingStyle": "Right-arm fast", "jerseyNo": 9, "isSubstitute": true }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "ok": true }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method delete">DELETE</span><code class="path">/api/players/:id</code><span class="auth-tag">admin</span></div>
+      <p>Delete a player. Response 404 when the player does not exist.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">curl</div><pre>curl -X DELETE http://localhost:3000/api/players/PLAYER_ID \
+  -H "Authorization: Bearer TOKEN"</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "ok": true }</pre></div>
+      </div>
+    </article>
+
+    <h2 id="series" class="section-title">Series</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/series</code><button class="btn small try" type="button" data-try="/series">Try it</button></div>
+      <p>List series ordered by creation time.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>[{ "id": "series_demo", "name": "Demo T20 Series", "season": "2026", "created_at": "2026-01-01T00:00:00.000Z" }]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/series</code><span class="auth-tag">admin</span></div>
+      <p>Create a series. Only <code class="mono">name</code> is required.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "name": "Regional T20 Cup", "season": "2026" }</pre></div>
+        <div><div class="stat-label">Response 201</div><pre>{ "id": "generated-uuid" }</pre></div>
+      </div>
+    </article>
+
+    <h2 id="matches" class="section-title">Matches</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches?status=live</code><button class="btn small try" type="button" data-try="/matches">Try it</button></div>
+      <p>List matches. The <code class="mono">status</code> filter is optional: <code class="mono">setup</code>, <code class="mono">live</code>, <code class="mono">innings_break</code>, or <code class="mono">complete</code>.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>[
+  {
+    "id": "demo_completed",
+    "title": "Demo: Mumbai Titans vs Kathmandu Kings",
+    "team_a_id": "team_mumbai",
+    "team_b_id": "team_kathmandu",
+    "overs": 20,
+    "status": "complete",
+    "phase": "complete",
+    "result_text": "Mumbai Titans won by 12 runs",
+    "venue": "Demo Stadium"
+  }
+]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id</code></div>
+      <p>Full live state: match metadata, current innings, batters, bowler, squads, events and chase information.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>{
+  "match": { "id": "demo_completed", "status": "complete", "teamA": { "short_name": "MT" }, "teamB": { "short_name": "KK" } },
+  "innings": { "inningsNo": 2, "runs": 156, "wickets": 4, "balls": 120, "overs": "20.0" },
+  "allInnings": [],
+  "chase": { "target": 169, "runsNeeded": 0, "statusText": "Mumbai Titans won by 12 runs" },
+  "squads": {},
+  "events": []
+}</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/state</code></div>
+      <p>Same live state with an extra <code class="mono">external</code> field containing the latest imported score.</p>
+      <div class="stat-label">Response 200 shape</div><pre>{ "match": {}, "innings": {}, "external": { "ok": false } }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/scorecard</code></div>
+      <p>All innings with batters, bowlers, extras and partnerships.</p>
+      <div class="stat-label">Response 200 shape</div>
+      <pre>{
+  "match": { "id": "demo_completed", "title": "Demo match" },
+  "innings": [{ "inningsNo": 1, "runs": 168, "wickets": 5, "batters": [], "bowlers": [], "partnerships": [] }],
+  "events": []
+}</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Create a match with squad defaults taken from the team player lists.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{
+  "title": "Mumbai vs Kathmandu T20 2",
+  "teamAId": "team_mumbai",
+  "teamBId": "team_kathmandu",
+  "overs": 20,
+  "seriesId": "series_demo",
+  "venue": "Main Ground",
+  "tossWinnerId": "team_mumbai",
+  "tossChoice": "bat",
+  "battingFirstId": "team_mumbai"
+}</pre></div>
+        <div><div class="stat-label">Response 201</div><pre>{ "id": "generated-uuid", "status": "setup", "overs": 20 }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method delete">DELETE</span><code class="path">/api/matches/:id</code><span class="auth-tag">admin</span></div>
+      <p>Delete a match and its innings, balls and squad rows. Response 200: <code class="mono">{ "ok": true }</code>.</p>
+    </article>
+
+    <h2 id="scoring" class="section-title">Scoring actions</h2>
+    <p class="muted">All scoring actions accept the admin or scorer role and broadcast state changes to Socket.IO subscribers.</p>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/start</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Start a setup match. Opening batters and bowler are optional; defaults come from the playing XI.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "strikerId": "p_m01", "nonStrikerId": "p_m02", "bowlerId": "p_k08" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "match": { "status": "live", "phase": "first" }, "innings": { "runs": 0, "wickets": 0 } }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/ball</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Record a delivery. Supports runs, wickets and every extra type.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{
+  "bowlerId": "p_k08",
+  "runs": 4,
+  "extras": { "type": "wide", "runs": 1 },
+  "wicket": true,
+  "wicketType": "caught",
+  "dismissedBatsmanId": "p_m01",
+  "newBatsmanId": "p_m03",
+  "fielderId": "p_k01"
+}</pre></div>
+        <div><div class="stat-label">Response 200 shape</div><pre>{ "ballId": "uuid", "events": [{ "type": "four", "label": "FOUR" }], "inningsBreak": false }</pre></div>
+      </div>
+      <p class="muted tiny">A simple dot ball body: <code class="mono">{ "bowlerId": "p_k08", "runs": 0 }</code></p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/undo</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Undo the most recent delivery. Response 200 contains the updated scoring result and live state.</p>
+      <div class="stat-label">curl</div><pre>curl -X POST http://localhost:3000/api/matches/demo_completed/undo \
+  -H "Authorization: Bearer TOKEN"</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/swap</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Swap striker and non-striker. Response 200 is the updated live state.</p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/bowler</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Set the current bowler for the next over.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "bowlerId": "p_k09" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "match": { "id": "demo_completed" }, "bowler": { "name": "Kiran Limbu" } }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/next-innings</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Start the second innings during an innings break.</p>
+      <div class="stat-label">Request body</div><pre>{ "strikerId": "p_k01", "nonStrikerId": "p_k02", "bowlerId": "p_m08" }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/super-over</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Create a super over for a tied match. Response 200 is the updated live state with a super-over innings.</p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/finish</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Mark a match complete and store the result and Man of the Match.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "resultText": "Mumbai Titans won by 12 runs", "motmPlayerId": "p_m01" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "match": { "status": "complete", "resultText": "Mumbai Titans won by 12 runs" } }</pre></div>
+      </div>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/motm</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Set or change the Man of the Match.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "playerId": "p_m01" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "match": { "motmPlayerId": "p_m01" } }</pre></div>
+      </div>
+      <p class="muted tiny">Response 400 when <code class="mono">playerId</code> is missing.</p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/matches/:id/revise-target</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Apply a revised target, for example after a rain interruption.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "target": 120 }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "match": { "revisedTarget": 120, "target": 120 } }</pre></div>
+      </div>
+      <p class="muted tiny">Response 400 when <code class="mono">target</code> is not a positive number.</p>
+    </article>
+
+    <h2 id="reports" class="section-title">Reports</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/report</code></div>
+      <p>Full match report: scorecard, top performers, MVP table, turning point, wagon wheel, over graph, partnerships and key moments with video timestamps.</p>
+      <div class="stat-label">Response 200 shape</div>
+      <pre>{
+  "match": { "id": "demo_completed", "title": "Demo match" },
+  "resultText": "Mumbai Titans won by 12 runs",
+  "motm": { "player": { "name": "Rohan Sharma" }, "points": 142.5 },
+  "topPerformers": { "batting": [], "bowling": [] },
+  "keyMoments": [{ "videoTime": "02:00", "description": "FOUR" }],
+  "youtube": { "title": "MT vs KK | Result | Cricket Live", "description": "Match description", "timestamps": [] }
+}</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/report/pdf</code></div>
+      <p>Downloads a binary PDF with <code class="mono">Content-Type: application/pdf</code> and an attachment filename.</p>
+      <div class="stat-label">curl</div><pre>curl -o report.pdf http://localhost:3000/api/matches/demo_completed/report/pdf</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/report/share.svg</code></div>
+      <p>Returns a 1200 by 630 share graphic as <code class="mono">image/svg+xml</code>, suitable for social posts and OBS.</p>
+      <div class="stat-label">curl</div><pre>curl -o share.svg http://localhost:3000/api/matches/demo_completed/report/share.svg</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/matches/:id/report/youtube</code></div>
+      <p>Returns only the YouTube title, description and chapter timestamps.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>{
+  "title": "MT vs KK | Mumbai Titans won by 12 runs | Cricket Live",
+  "description": "Match summary and key moments",
+  "timestamps": [{ "time": "02:00", "label": "FOUR" }]
+}</pre>
+    </article>
+
+    <h2 id="career" class="section-title">Career and leaderboards</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/leaderboard/:type?limit=10</code><button class="btn small try" type="button" data-try="/leaderboard/batsmen?limit=5">Try it</button></div>
+      <p><code class="mono">type</code> is <code class="mono">batsmen</code>, <code class="mono">bowlers</code> or <code class="mono">mvp</code>. Unknown values fall back to batsmen. Default limit is 10.</p>
+      <div class="stat-label">Response 200, batsmen</div>
+      <pre>[
+  {
+    "id": "p_m01", "name": "Rohan Sharma", "teamShort": "MT", "matches": 1,
+    "runs": 68, "ballsFaced": 42, "fours": 6, "sixes": 3, "highest": 68,
+    "battingAverage": 68, "strikeRate": 161.9, "fifties": 1, "hundreds": 0
+  }
+]</pre>
+      <div class="stat-label">Response 200, bowlers</div>
+      <pre>[{ "name": "Ishaan Gupta", "wickets": 3, "runsConceded": 28, "ballsBowled": 24, "bestBowling": "3/28", "economy": 7, "fiveWicketHauls": 0 }]</pre>
+      <div class="stat-label">Response 200, mvp</div>
+      <pre>[{ "name": "Rohan Sharma", "runs": 68, "wickets": 0, "catches": 1, "mvpPoints": 142.5 }]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/players/:id/profile</code></div>
+      <p>Player identity, team details, career aggregates and the last twenty batting innings.</p>
+      <div class="stat-label">Response 200 shape</div>
+      <pre>{
+  "player": { "id": "p_m01", "name": "Rohan Sharma", "photoUrl": "/assets/player.svg", "team": { "name": "Mumbai Titans", "shortName": "MT" } },
+  "career": { "matches": 1, "runs": 68, "highest": 68, "strikeRate": 161.9 },
+  "recentInnings": [{ "matchId": "demo_completed", "runs": 68, "balls": 42, "overs": "7.0" }]
+}</pre>
+    </article>
+
+    <h2 id="points" class="section-title">Points</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/points/:seriesId</code><button class="btn small try" type="button" data-try="/points/series_demo">Try it</button></div>
+      <p>Points table ordered by points then net run rate.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>[
+  {
+    "series_id": "series_demo", "team_id": "team_mumbai", "team_name": "Mumbai Titans",
+    "played": 1, "won": 1, "lost": 0, "tied": 0, "no_result": 0,
+    "points": 2, "net_rr": 0.6
+  }
+]</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/points/:seriesId/recalculate</code><span class="auth-tag">admin</span></div>
+      <p>Recompute the table from all completed matches in the series.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">curl</div><pre>curl -X POST http://localhost:3000/api/points/series_demo/recalculate \
+  -H "Authorization: Bearer TOKEN"</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "ok": true, "teams": 2 }</pre></div>
+      </div>
+    </article>
+
+    <h2 id="appearance" class="section-title">Theme and language</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/theme</code><button class="btn small try" type="button" data-try="/theme">Try it</button></div>
+      <p>Read the current broadcast theme.</p>
+      <div class="stat-label">Response 200</div>
+      <pre>{
+  "primary": "#7c3aed", "secondary": "#f59e0b", "accent": "#22d3ee",
+  "background": "#0b1020", "text": "#ffffff", "font": "Roboto",
+  "teamLogos": { "team_mumbai": "/assets/team-red.svg", "team_kathmandu": "/assets/team-blue.svg" },
+  "sponsorLogo": "", "sponsorText": "", "showSponsor": true, "compact": false
+}</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/theme</code><span class="auth-tag">admin</span></div>
+      <p>Merge fields into the stored theme and broadcast a <code class="mono">theme:update</code> socket event.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{
+  "primary": "#6d28d9",
+  "font": "Poppins",
+  "teamLogos": { "team_mumbai": "/assets/team-red.svg" },
+  "showSponsor": true,
+  "sponsorText": "Presented by Cricket Live",
+  "compact": false
+}</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "theme": "complete merged object is returned directly" }</pre></div>
+      </div>
+      <p class="muted tiny">The endpoint returns the merged theme object itself, not a wrapper.</p>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/language</code><button class="btn small try" type="button" data-try="/language">Try it</button></div>
+      <p>Read the broadcast language.</p>
+      <div class="stat-label">Response 200</div><pre>{ "language": "en" }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/language</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Set the language to <code class="mono">en</code>, <code class="mono">hi</code> or <code class="mono">ne</code> and broadcast it to overlays.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "language": "hi" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "language": "hi" }</pre></div>
+      </div>
+    </article>
+
+    <h2 id="data" class="section-title">Export and backup</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/export/json</code><span class="auth-tag">admin</span></div>
+      <p>Download a full database backup as pretty-printed JSON with <code class="mono">Content-Type: application/json</code>.</p>
+      <div class="stat-label">curl</div><pre>curl -o backup.json http://localhost:3000/api/export/json \
+  -H "Authorization: Bearer TOKEN"</pre>
+      <div class="stat-label">Response 200 shape</div><pre>{ "teams": [], "players": [], "series": [], "matches": [], "innings": [], "balls": [] }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/export/csv?table=matches</code><span class="auth-tag">admin</span></div>
+      <p>Export one table as CSV. Valid tables include <code class="mono">matches</code>, <code class="mono">teams</code>, <code class="mono">players</code>, <code class="mono">series</code>, <code class="mono">innings</code>, <code class="mono">balls</code> and <code class="mono">points_table</code>. Unknown tables fall back to <code class="mono">matches</code>.</p>
+      <div class="stat-label">curl</div><pre>curl -o matches.csv "http://localhost:3000/api/export/csv?table=matches" \
+  -H "Authorization: Bearer TOKEN"</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/admin/backup</code><span class="auth-tag">admin</span></div>
+      <p>Write JSON and CSV backup files on the server disk and return their paths.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">curl</div><pre>curl -X POST http://localhost:3000/api/admin/backup \
+  -H "Authorization: Bearer TOKEN"</pre></div>
+        <div><div class="stat-label">Response 200 shape</div><pre>{ "json": "backups/backup.json", "csv": ["backups/matches.csv"] }</pre></div>
+      </div>
+    </article>
+
+    <h2 id="integrations" class="section-title">External score and integrations</h2>
+    <article class="doc-card card">
+      <div class="row"><span class="method get">GET</span><code class="path">/api/external/score</code><button class="btn small try" type="button" data-try="/external/score">Try it</button></div>
+      <p>Read the most recently synchronized third-party score.</p>
+      <div class="stat-label">Response 200 shape</div><pre>{ "ok": false, "reason": "sync disabled or failed" }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/integrations/sync</code><span class="auth-tag">admin</span></div>
+      <p>Poll the configured cricket API and broadcast an <code class="mono">external:score</code> event when data arrives.</p>
+      <div class="stat-label">Response 200 shape</div><pre>{ "ok": true, "teams": { "name": "Team A", "score": "145/4" } }</pre>
+    </article>
+
+    <article class="doc-card card">
+      <div class="row"><span class="method post">POST</span><code class="path">/api/integrations/control</code><span class="auth-tag">admin, scorer</span></div>
+      <p>Show or hide all overlays, or one named overlay, by broadcasting <code class="mono">overlay:control</code>.</p>
+      <div class="grid cols-2">
+        <div><div class="stat-label">Request body</div><pre>{ "visible": false, "overlay": "scorebar" }</pre></div>
+        <div><div class="stat-label">Response 200</div><pre>{ "ok": true, "visible": false, "overlay": "scorebar" }</pre></div>
+      </div>
+      <p class="muted tiny">Use <code class="mono">{ "visible": true, "overlay": null }</code> to show every overlay.</p>
+    </article>
+
+    <h2 id="sockets" class="section-title">Socket.IO events</h2>
+    <div class="card">
+      <p>Connect with the client at <code class="mono">/socket.io/socket.io.js</code>. The shared helper <code class="mono">CricketCommon.connectSocket(handlers)</code> opens the connection, joins the overlay room, requests the theme and subscribes to a match.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Direction</th><th>Event</th><th>Payload</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>client to server</td><td class="mono">join:overlays</td><td>none</td><td>Join the broadcast room</td></tr>
+            <tr><td>client to server</td><td class="mono">subscribe:match</td><td>match id</td><td>Receive that match's score updates</td></tr>
+            <tr><td>client to server</td><td class="mono">unsubscribe:match</td><td>match id</td><td>Stop receiving that match's updates</td></tr>
+            <tr><td>client to server</td><td class="mono">request:state</td><td>match id</td><td>Ask for the current live state</td></tr>
+            <tr><td>client to server</td><td class="mono">request:theme</td><td>none</td><td>Ask for the current theme</td></tr>
+            <tr><td>server to client</td><td class="mono">subscribed</td><td>{ matchId }</td><td>Confirms a match subscription</td></tr>
+            <tr><td>server to client</td><td class="mono">score:update</td><td>live state</td><td>New score, innings and chase data</td></tr>
+            <tr><td>server to client</td><td class="mono">overlay:event</td><td>{ type, label, playerId }</td><td>Boundary, wicket, milestone and result animations</td></tr>
+            <tr><td>server to client</td><td class="mono">theme:update</td><td>theme object</td><td>Colors, font, logos and sponsor settings</td></tr>
+            <tr><td>server to client</td><td class="mono">overlay:control</td><td>{ visible, overlay }</td><td>Show or hide overlay panels</td></tr>
+            <tr><td>server to client</td><td class="mono">external:score</td><td>external score</td><td>Third-party score update</td></tr>
+            <tr><td>server to client</td><td class="mono">scene:change</td><td>scene state</td><td>Production scene switching</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="stat-label">Browser client example</div>
+      <pre>const socket = io({ transports: ['websocket', 'polling'] });
+socket.on('connect', () => {
+  socket.emit('join:overlays');
+  socket.emit('subscribe:match', 'demo_completed');
+  socket.emit('request:theme');
+});
+socket.on('score:update', (state) => console.log(state.innings.runs, state.innings.wickets));
+socket.on('theme:update', (theme) => CricketCommon.applyTheme(theme));</pre>
+    </div>
+
+    <h2 id="obs" class="section-title">OBS browser source setup</h2>
+    <div class="card">
+      <p>Every overlay page is a transparent, 1920 by 1080 browser source. Overlays are public and read-only: they only consume REST data and socket events, and they never require a login token.</p>
+      <ol style="padding-left: 20px;">
+        <li>In OBS Studio, add a <strong>Browser</strong> source.</li>
+        <li>Paste a local URL such as <code class="mono">http://localhost:3000/overlay/scorebar?match=demo_completed</code>.</li>
+        <li>Set width to <code class="mono">1920</code> and height to <code class="mono">1080</code>.</li>
+        <li>Enable <strong>Shutdown source when not visible</strong> only if you want to stop socket traffic while the scene is hidden.</li>
+        <li>Repeat for each overlay you want in the scene, then use the admin Settings tab to show or hide them live.</li>
+      </ol>
+      <div class="stat-label">Available overlay URLs</div>
+      <pre>http://localhost:3000/overlay/scorebar?match=demo_completed
+http://localhost:3000/overlay/summary?match=demo_completed
+http://localhost:3000/overlay/batsman?match=demo_completed
+http://localhost:3000/overlay/lastballs?match=demo_completed
+http://localhost:3000/overlay/boundary?match=demo_completed
+http://localhost:3000/overlay/target?match=demo_completed
+http://localhost:3000/overlay/toss?match=demo_completed
+http://localhost:3000/overlay/result?match=demo_completed
+http://localhost:3000/overlay/player/p_m01?id=p_m01&amp;match=demo_completed</pre>
+      <p class="muted tiny">Use the admin dashboard's Copy buttons to generate each URL with the currently selected match id.</p>
+    </div>
+  </div>
+
+  <div id="toastHost"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const C = window.CricketCommon;
+      const output = document.getElementById('tryOutput');
+      const toggle = document.getElementById('docsDarkToggle');
+
+      function showToast(message, isError) {
+        const node = document.createElement('div');
+        node.className = 'toast' + (isError ? ' error' : '');
+        node.textContent = message;
+        document.getElementById('toastHost').appendChild(node);
+        setTimeout(() => node.remove(), 3600);
+      }
+
+      function dark(value) {
+        document.body.classList.toggle('light', !value);
+        localStorage.setItem('cricket_dark', value ? '1' : '0');
+        toggle.textContent = value ? 'Light' : 'Dark';
+      }
+
+      dark(localStorage.getItem('cricket_dark') !== '0');
+      toggle.addEventListener('click', () => dark(document.body.classList.contains('light')));
+      C.loadTheme();
+
+      async function run(path) {
+        output.textContent = 'Requesting ' + path;
+        try {
+          const data = await C.api(path);
+          output.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          output.textContent = error.status === 401
+            ? '401 Unauthorized. Sign in at /admin first.'
+            : (error.message || 'Request failed');
+          showToast(output.textContent, true);
+        }
+      }
+
+      document.getElementById('runTryBtn').addEventListener('click', () => run(document.getElementById('tryEndpoint').value));
+      document.querySelectorAll('[data-try]').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.getElementById('tryEndpoint').value = button.dataset.try;
+          run(button.dataset.try);
+          document.getElementById('console').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

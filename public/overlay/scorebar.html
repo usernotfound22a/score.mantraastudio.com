@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Score Bar Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family: 'Roboto', 'Segoe UI', Arial, sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .sb-bar {
+    position:absolute; left:0; right:0; bottom:34px; height:178px;
+    display:flex; align-items:center; gap:34px; padding:0 46px;
+    background:linear-gradient(90deg, rgba(8,12,26,.96) 0%, rgba(20,25,52,.95) 48%, rgba(8,12,26,.96) 100%);
+    border-top:3px solid var(--primary,#7c3aed);
+    box-shadow:0 -16px 46px rgba(0,0,0,.6);
+  }
+  .sb-bar::after { content:''; position:absolute; left:46px; right:46px; bottom:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent,#22d3ee),transparent); opacity:.6; }
+  .sb-teams { width:520px; flex:0 0 520px; display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .sb-team { display:flex; align-items:center; gap:14px; min-width:0; }
+  .sb-team.right { flex-direction:row-reverse; text-align:right; }
+  .sb-team-name { font-size:30px; font-weight:900; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
+  .sb-team-sub { font-size:14px; opacity:.62; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .sb-team-stripe { width:6px; height:66px; border-radius:6px; background:var(--primary,#7c3aed); flex:0 0 6px; }
+  .sb-vs { font-size:15px; font-weight:900; opacity:.45; letter-spacing:.18em; }
+  .sb-score-wrap { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; }
+  .sb-batting { font-size:15px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent,#22d3ee); opacity:.9; margin-bottom:2px; }
+  .sb-scoreline { display:flex; align-items:baseline; gap:18px; white-space:nowrap; }
+  #sb-score { font-size:74px; line-height:1; font-weight:900; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+  #sb-score.flash { animation:sb-flash .6s ease-out; }
+  @keyframes sb-flash { 0%{color:#fff;text-shadow:0 0 0 transparent} 35%{color:var(--secondary,#f59e0b);text-shadow:0 0 30px rgba(245,158,11,.9)} 100%{color:#fff;text-shadow:none} }
+  #sb-overs { font-size:32px; font-weight:700; opacity:.92; font-variant-numeric:tabular-nums; }
+  #sb-crr { font-size:21px; font-weight:800; opacity:.7; font-variant-numeric:tabular-nums; }
+  .sb-info { width:520px; flex:0 0 520px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .sb-statusline { display:flex; align-items:center; gap:12px; max-width:100%; white-space:nowrap; }
+  #sb-status { padding:5px 14px; border-radius:999px; font-size:14px; font-weight:900; letter-spacing:.1em; background:rgba(239,68,68,.85); color:#fff; }
+  #sb-status.break { background:rgba(245,158,11,.9); color:#1f1300; }
+  #sb-status.complete { background:rgba(34,197,94,.9); color:#06250f; }
+  #sb-statusText { font-size:18px; font-weight:700; opacity:.9; overflow:hidden; text-overflow:ellipsis; }
+  .sb-badges { display:flex; gap:8px; min-height:26px; }
+  .sb-badge { padding:3px 12px; border-radius:999px; font-size:13px; font-weight:900; letter-spacing:.08em; border:1px solid rgba(255,255,255,.3); background:rgba(124,58,237,.3); }
+  .sb-badge.freehit { background:rgba(245,158,11,.25); border-color:rgba(245,158,11,.65); color:#fde68a; }
+  .sb-dots { display:flex; gap:8px; justify-content:flex-end; align-items:center; min-height:36px; }
+  .sb-dots .ball-dot { width:36px; height:36px; font-size:15px; }
+  .sb-sponsor {
+    position:absolute; left:0; right:0; bottom:0; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    background-color:rgba(4,7,18,.9); background-image:var(--sponsor-logo,none);
+    background-repeat:no-repeat; background-position:center; background-size:auto 26px;
+    border-top:1px solid rgba(255,255,255,.1);
+  }
+  .sb-sponsor span { font-size:13px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; opacity:.7; }
+  .sponsor-off #root .sb-sponsor { display:none; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      var x = Math.max(0, (window.innerWidth - 1920 * scale) / 2);
+      var y = Math.max(0, (window.innerHeight - 1080 * scale) / 2);
+      stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="sb-bar">
+      <div class="sb-teams">
+        <div class="sb-team">
+          <span class="sb-team-stripe" id="sb-stripeA"></span>
+          <span id="sb-logoA"></span>
+          <span style="display:flex;flex-direction:column">
+            <span class="sb-team-name" id="sb-nameA">Team A</span>
+            <span class="sb-team-sub" id="sb-subA">Home</span>
+          </span>
+        </div>
+        <span class="sb-vs">VS</span>
+        <div class="sb-team right">
+          <span class="sb-team-stripe" id="sb-stripeB"></span>
+          <span id="sb-logoB"></span>
+          <span style="display:flex;flex-direction:column;align-items:flex-end">
+            <span class="sb-team-name" id="sb-nameB">Team B</span>
+            <span class="sb-team-sub" id="sb-subB">Away</span>
+          </span>
+        </div>
+      </div>
+      <div class="sb-score-wrap">
+        <div class="sb-batting" id="sb-batting">Batting</div>
+        <div class="sb-scoreline">
+          <span id="sb-score">0/0</span>
+          <span id="sb-overs">0.0 ov</span>
+          <span id="sb-crr">CRR 0.00</span>
+        </div>
+      </div>
+      <div class="sb-info">
+        <div class="sb-statusline">
+          <span id="sb-status">UPCOMING</span>
+          <span id="sb-statusText">Waiting for first ball</span>
+        </div>
+        <div class="sb-badges" id="sb-badges"></div>
+        <div class="sb-dots" id="sb-dots"></div>
+      </div>
+    </div>
+    <div class="sb-sponsor"><span id="sb-sponsorText"></span></div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var matchId = OV.matchIdFromQuery();
+  var theme = {};
+  var lastState = null;
+  var teamSigs = { A: '', B: '' };
+  var dotsSig = '';
+  var lastScore = '';
+
+  var onControl = OV.setupControl('scorebar', root);
+
+  function setTeam(which, team, isBatting) {
+    var nameId = which === 'A' ? 'sb-nameA' : 'sb-nameB';
+    var subId = which === 'A' ? 'sb-subA' : 'sb-subB';
+    var logoId = which === 'A' ? 'sb-logoA' : 'sb-logoB';
+    var stripeId = which === 'A' ? 'sb-stripeA' : 'sb-stripeB';
+    var teamData = team || {};
+    OV.updateText(nameId, teamData.short_name || teamData.name || (which === 'A' ? 'Team A' : 'Team B'));
+    OV.updateText(subId, isBatting ? 'Batting' : (teamData.name && teamData.name !== (teamData.short_name || teamData.name) ? teamData.name : 'Bowling'));
+    var sig = [teamData.id, teamData.logo_url, teamData.logoUrl, teamData.color,
+      (theme.teamLogos || {})[teamData.id] || ''].join('|');
+    if (teamSigs[which] !== sig) {
+      teamSigs[which] = sig;
+      document.getElementById(logoId).innerHTML = OV.teamLogo(teamData, { theme: theme, size: 52 });
+      document.getElementById(stripeId).style.background = OV.safeColor(teamData.color, '#7c3aed');
+    }
+  }
+
+  function render(state) {
+    if (!state) return;
+    lastState = state;
+    var match = state.match || {};
+    var innings = state.innings || {};
+    var chase = state.chase || {};
+    var batting = OV.battingTeam(state);
+
+    setTeam('A', match.teamA, batting && String(batting.id) === String(match.teamA && match.teamA.id));
+    setTeam('B', match.teamB, batting && String(batting.id) === String(match.teamB && match.teamB.id));
+
+    OV.updateText('sb-batting', batting ? (batting.short_name || batting.name || 'Team') + ' batting' : 'Batting');
+    var score = (Number(innings.runs) || 0) + '/' + (Number(innings.wickets) || 0);
+    OV.updateText('sb-score', score);
+    OV.updateText('sb-overs', (innings.overs || OV.safeText(0)) + ' ov');
+    OV.updateText('sb-crr', 'CRR ' + (innings.runRate != null ? Number(innings.runRate).toFixed(2) : '0.00'));
+    if (score !== lastScore) {
+      lastScore = score;
+      var node = document.getElementById('sb-score');
+      node.classList.remove('flash');
+      void node.offsetWidth;
+      node.classList.add('flash');
+    }
+
+    var statusNode = document.getElementById('sb-status');
+    var status = OV.statusLabel(state);
+    OV.updateText('sb-status', status);
+    statusNode.className = state.match && state.match.status === 'complete' ? 'complete'
+      : state.match && state.match.status === 'innings_break' ? 'break' : '';
+
+    var statusText = chase.statusText || match.resultText || '';
+    if (!statusText && match.title) statusText = match.title;
+    OV.updateText('sb-statusText', statusText || 'Waiting for first ball');
+
+    var targetLine = '';
+    if (match.target) {
+      targetLine = 'TARGET ' + match.target;
+      if (chase.runsNeeded != null && chase.ballsLeft != null && match.phase !== 'first') {
+        targetLine += '  |  NEED ' + chase.runsNeeded + ' OFF ' + chase.ballsLeft;
+        if (chase.requiredRunRate) targetLine += '  |  RRR ' + Number(chase.requiredRunRate).toFixed(2);
+      }
+      if (match.status === 'complete') targetLine = match.resultText || targetLine;
+    }
+    document.title = score + ' ' + (innings.overs || '') + ' - ' + (match.title || 'Live cricket');
+
+    var badges = [];
+    if (state.powerplay) badges.push('<span class="sb-badge">POWERPLAY</span>');
+    if (state.freeHit) badges.push('<span class="sb-badge freehit">FREE HIT</span>');
+    if (match.phase === 'super') badges.push('<span class="sb-badge">SUPER OVER</span>');
+    var badgeHtml = badges.join('');
+    if (document.getElementById('sb-badges').innerHTML !== badgeHtml) {
+      document.getElementById('sb-badges').innerHTML = badgeHtml;
+    }
+
+    var dots = OV.renderBallDots(state, { count: 6 });
+    if (dotsSig !== dots) {
+      dotsSig = dots;
+      document.getElementById('sb-dots').innerHTML = dots;
+    }
+    OV.updateText('sb-statusText', targetLine || statusText || 'Waiting for first ball');
+  }
+
+  function onTheme(nextTheme) {
+    theme = nextTheme || {};
+    OV.applyThemeExtras(theme);
+    OV.updateText('sb-sponsorText', theme.sponsorText || '');
+    teamSigs = { A: '', B: '' };
+    if (lastState) render(lastState);
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: render,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: onTheme
+  });
+
+  OV.initialTheme(onTheme);
+  OV.fetchState(matchId).then(function (state) { if (state) render(state); });
+})();
+</script>
+</body>
+</html>

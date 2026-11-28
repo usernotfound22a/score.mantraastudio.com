@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    body { overflow-x: hidden; }
+    .scorer-root { max-width: 560px; overflow-x: hidden; }
+    .btn, select, input, .key { min-height: 44px; touch-action: manipulation; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end;
+      justify-content: center; padding: 12px; background: rgba(2, 6, 23, .66);
+    }
+    .modal-backdrop .card { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; }
+    .chip.active { box-shadow: 0 0 0 2px var(--accent); }
+    .score-hero > div { min-width: 0; }
+    .score-hero .score { font-size: clamp(46px, 14vw, 64px); }
+    .mini-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body class="dashboard">
+  <main class="scorer-root">
+    <header id="appHeader" class="topbar hidden">
+      <div class="brand">
+        <span class="ball"></span>
+        <div>Scorer<small id="headerSub">Cricket live scoring</small></div>
+      </div>
+      <div class="row" style="flex: 0 1 auto; max-width: 220px;">
+        <select id="langSelect" aria-label="Language" style="width: auto; min-width: 112px;">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ne">नेपाली</option>
+        </select>
+        <button id="themeToggle" class="btn small" type="button">Dark</button>
+      </div>
+    </header>
+
+    <section id="loginScreen" class="card hidden">
+      <h2>Scorer sign in</h2>
+      <p class="muted tiny">Use your scoring account to record balls.</p>
+      <form id="loginForm">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" name="username" autocomplete="username" value="admin" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        <div class="row" style="margin-top: 14px;">
+          <button class="btn primary" type="submit">Sign in</button>
+        </div>
+      </form>
+      <p class="muted tiny" style="margin-top: 14px;">Seeded accounts: admin / admin123 &middot; scorer / scorer123</p>
+    </section>
+
+    <section id="setupScreen" class="hidden">
+      <div class="card">
+        <h2>Open a match</h2>
+        <div class="row">
+          <select id="existingMatch" aria-label="Existing match"></select>
+          <button id="loadMatchBtn" class="btn primary" type="button">Load</button>
+        </div>
+        <p id="catalogNote" class="muted tiny"></p>
+      </div>
+
+      <form id="createForm" class="card" style="margin-top: 12px;">
+        <h2>Create a match</h2>
+        <label for="matchTitle">Title</label>
+        <input id="matchTitle" placeholder="e.g. India vs Australia, T20 1">
+        <div class="grid cols-2">
+          <div>
+            <label for="createTeamA">Team A</label>
+            <select id="createTeamA" required></select>
+          </div>
+          <div>
+            <label for="createTeamB">Team B</label>
+            <select id="createTeamB" required></select>
+          </div>
+        </div>
+        <label>Overs</label>
+        <div class="row">
+          <button class="btn small overs-preset active" type="button" data-overs="10">T10</button>
+          <button class="btn small overs-preset" type="button" data-overs="20">T20</button>
+          <button class="btn small overs-preset" type="button" data-overs="50">ODI</button>
+          <input id="customOvers" type="number" min="1" max="100" value="10" aria-label="Custom overs" style="max-width: 110px;">
+        </div>
+        <div class="grid cols-2">
+          <div>
+            <label for="tossWinner">Toss winner</label>
+            <select id="tossWinner"></select>
+          </div>
+          <div>
+            <label for="tossChoice">Chose to</label>
+            <select id="tossChoice">
+              <option value="bat">Bat</option>
+              <option value="bowl">Bowl</option>
+            </select>
+          </div>
+        </div>
+        <label for="battingFirst">Batting first</label>
+        <select id="battingFirst"></select>
+        <div class="grid cols-2">
+          <div>
+            <label for="venue">Venue</label>
+            <input id="venue" value="Main Ground">
+          </div>
+          <div>
+            <label for="createSeries">Series</label>
+            <select id="createSeries"></select>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 16px;">Squads</h3>
+        <p class="muted tiny">The first 11 are the Playing XI; the rest are substitutes. Defaults come from the player list.</p>
+        <div id="squadA" class="card" style="margin-bottom: 10px;"></div>
+        <label for="captainA">Captain A</label>
+        <select id="captainA"></select>
+        <div id="squadB" class="card" style="margin: 10px 0;"></div>
+        <label for="captainB">Captain B</label>
+        <select id="captainB"></select>
+
+        <div class="row" style="margin-top: 16px;">
+          <button class="btn primary" type="submit">Create match</button>
+        </div>
+      </form>
+
+      <div id="startPanel" class="card hidden" style="margin-top: 12px;">
+        <h2>Start match</h2>
+        <p id="startInfo" class="muted tiny"></p>
+        <div class="grid cols-2">
+          <div>
+            <label for="startStriker">Striker</label>
+            <select id="startStriker"></select>
+          </div>
+          <div>
+            <label for="startNonStriker">Non-striker</label>
+            <select id="startNonStriker"></select>
+          </div>
+        </div>
+        <label for="startBowler">First bowler</label>
+        <select id="startBowler"></select>
+        <div class="row" style="margin-top: 14px;">
+          <button id="startBtn" class="btn primary" type="button" data-i18n="start">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scoreScreen" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div style="flex: 1 1 220px;">
+            <h2 id="scoreMatchTitle" style="margin-bottom: 2px;">Match</h2>
+            <div id="scoreSub" class="muted tiny">Innings in progress</div>
+          </div>
+          <span id="scoreStatusBadge" class="badge live" data-i18n="live">LIVE</span>
+        </div>
+
+        <div id="breakBanner" class="card hidden" style="margin-top: 10px; border-color: var(--secondary);">
+          <h3>Innings break</h3>
+          <p class="muted tiny" id="breakText">Target 0</p>
+          <button id="nextInningsBtn" class="btn primary" type="button" data-i18n="nextInnings">Start next innings</button>
+        </div>
+
+        <div id="resultPanel" class="card hidden" style="margin-top: 10px;">
+          <h3 data-i18n="result">Result</h3>
+          <p id="resultText" class="stat-value" style="font-size: 20px;"></p>
+          <label for="motmSelect" data-i18n="manOfMatch">Man of the Match</label>
+          <select id="motmSelect"></select>
+          <label for="resultOverride">Result text</label>
+          <input id="resultOverride">
+          <div class="row" style="margin-top: 12px;">
+            <button id="saveResultBtn" class="btn primary" type="button" data-i18n="save">Save</button>
+            <button id="superOverBtn" class="btn secondary hidden" type="button">Create Super Over</button>
+          </div>
+        </div>
+
+        <div class="score-hero" style="margin-top: 14px;">
+          <div>
+            <div id="heroRuns" class="score">0/0</div>
+            <div id="heroOvers" class="muted tiny">0.0 ov</div>
+          </div>
+          <div class="center">
+            <div id="heroCRR" class="stat-value" style="font-size: 24px;">0.00</div>
+            <div class="stat-label" data-i18n="runRate">CRR</div>
+          </div>
+          <div class="center">
+            <div id="targetValue" class="stat-value" style="font-size: 24px;">-</div>
+            <div id="targetLabel" class="stat-label" data-i18n="target">Target</div>
+          </div>
+        </div>
+        <div id="chaseLine" class="muted tiny" style="margin-top: 8px;"></div>
+        <div class="row" style="margin-top: 8px;">
+          <span id="freeHitBadge" class="badge hidden">FREE HIT</span>
+          <span id="powerplayBadge" class="badge hidden">POWERPLAY</span>
+          <span id="inningsLabel" class="badge"></span>
+          <span id="extrasLine" class="muted tiny"></span>
+        </div>
+
+        <div class="grid cols-3" style="margin-top: 12px;">
+          <div class="card" style="padding: 10px;">
+            <div class="stat-label" data-i18n="batsman">Batter</div>
+            <div id="strikerName" class="mini-name" style="font-weight: 900;">-</div>
+            <div id="strikerStats" class="muted tiny">0 (0)</div>
+          </div>
+          <div class="card" style="padding: 10px;">
+            <div class="stat-label">Non-striker</div>
+            <div id="nonStrikerName" class="mini-name" style="font-weight: 900;">-</div>
+            <div id="nonStrikerStats" class="muted tiny">0 (0)</div>
+          </div>
+          <div class="card" style="padding: 10px;">
+            <div class="stat-label" data-i18n="bowler">Bowler</div>
+            <div id="bowlerName" class="mini-name" style="font-weight: 900;">-</div>
+            <div id="bowlerStats" class="muted tiny">-</div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 12px;">
+          <span class="stat-label" data-i18n="lastSix">Last 6 balls</span>
+          <div id="lastBalls" style="display: flex; gap: 5px; flex-wrap: wrap;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 12px;">
+        <div class="row" style="justify-content: space-between;">
+          <strong>Score this ball</strong>
+          <span id="overLine" class="muted tiny"></span>
+        </div>
+        <div id="keypad" class="keypad" style="margin-top: 10px;">
+          <button class="key" type="button" data-ball="runs" data-runs="0">0</button>
+          <button class="key" type="button" data-ball="runs" data-runs="1">1</button>
+          <button class="key" type="button" data-ball="runs" data-runs="2">2</button>
+          <button class="key" type="button" data-ball="runs" data-runs="3">3</button>
+          <button class="key" type="button" data-ball="runs" data-runs="4">4</button>
+          <button class="key" type="button" data-ball="runs" data-runs="6">6</button>
+          <button class="key extra" type="button" data-extra="wide" data-i18n="wide">Wide</button>
+          <button class="key extra" type="button" data-extra="no_ball" data-i18n="noBall">No Ball</button>
+          <button class="key extra" type="button" data-extra="bye" data-i18n="bye">Bye</button>
+          <button class="key extra" type="button" data-extra="leg_bye" data-i18n="legBye">Leg Bye</button>
+          <button class="key wicket-key" type="button" data-action="wicket" data-i18n="wicket">Wicket</button>
+          <button class="key undo-key" type="button" data-action="undo" data-i18n="undo">Undo</button>
+          <button class="key swap-key" type="button" data-action="swap" data-i18n="swap">Swap</button>
+        </div>
+        <p id="scoringHint" class="muted tiny" style="margin-top: 10px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="sticky-bottom">
+    <div class="row">
+      <span id="connectionBadge" class="badge">Connecting...</span>
+      <span id="queueBadge" class="badge hidden">Queued - offline</span>
+      <button id="refreshBtn" class="btn small" type="button">Refresh</button>
+      <button id="stickyUndo" class="btn small" type="button" data-action="undo" data-i18n="undo">Undo</button>
+      <button id="stickySwap" class="btn small" type="button" data-action="swap" data-i18n="swap">Swap</button>
+    </div>
+  </div>
+
+  <div id="extraSheet" class="modal-backdrop hidden">
+    <div class="card">
+      <h3 id="extraTitle">Extra</h3>
+      <p id="extraHint" class="muted tiny"></p>
+      <div id="extraChips" class="row">
+        <button class="btn extra-chip active" type="button" data-extra-runs="0">0</button>
+        <button class="btn extra-chip" type="button" data-extra-runs="1">1</button>
+        <button class="btn extra-chip" type="button" data-extra-runs="2">2</button>
+        <button class="btn extra-chip" type="button" data-extra-runs="4">4</button>
+      </div>
+      <div id="secondaryExtraRow" class="hidden">
+        <label for="secondaryExtra">Also</label>
+        <select id="secondaryExtra">
+          <option value="">No secondary extra</option>
+          <option value="bye">Bye</option>
+          <option value="leg_bye">Leg bye</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top: 12px;">
+        <button id="applyExtraBtn" class="btn primary" type="button">Record extra</button>
+        <button class="btn" type="button" data-close-sheet="extraSheet">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="wicketSheet" class="modal-backdrop hidden">
+    <div class="card">
+      <h3 data-i18n="wicket">Wicket</h3>
+      <label for="wicketType">Wicket type</label>
+      <select id="wicketType"></select>
+      <div id="fielderRow" class="hidden">
+        <label for="fielderSelect">Fielder</label>
+        <select id="fielderSelect"></select>
+      </div>
+      <label for="dismissedSelect">Dismissed batter</label>
+      <select id="dismissedSelect"></select>
+      <label for="newBatsmanSelect">Incoming batter</label>
+      <select id="newBatsmanSelect"></select>
+      <div class="row" style="margin-top: 12px;">
+        <button id="applyWicketBtn" class="btn danger" type="button">Record wicket</button>
+        <button class="btn" type="button" data-close-sheet="wicketSheet">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bowlerSheet" class="modal-backdrop hidden">
+    <div class="card">
+      <h3>Choose bowler</h3>
+      <p class="muted tiny">A new bowler is needed at the start of the over.</p>
+      <label for="bowlerSelect" data-i18n="bowler">Bowler</label>
+      <select id="bowlerSelect"></select>
+      <div class="row" style="margin-top: 12px;">
+        <button id="applyBowlerBtn" class="btn primary" type="button">Set bowler</button>
+        <button class="btn" type="button" data-close-sheet="bowlerSheet">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nextInningsSheet" class="modal-backdrop hidden">
+    <div class="card">
+      <h3 data-i18n="nextInnings">Start next innings</h3>
+      <div class="grid cols-2">
+        <div>
+          <label for="nextStriker">Striker</label>
+          <select id="nextStriker"></select>
+        </div>
+        <div>
+          <label for="nextNonStriker">Non-striker</label>
+          <select id="nextNonStriker"></select>
+        </div>
+      </div>
+      <label for="nextBowler">First bowler</label>
+      <select id="nextBowler"></select>
+      <div class="row" style="margin-top: 12px;">
+        <button id="applyNextInningsBtn" class="btn primary" type="button">Start innings</button>
+        <button class="btn" type="button" data-close-sheet="nextInningsSheet">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/scorer/app.js"></script>
+</body>
+</html>

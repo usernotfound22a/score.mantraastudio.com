@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Player Profile Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .pl-card {
+    position:absolute; left:50%; top:50%; width:1520px; height:900px; margin:-450px 0 0 -760px;
+    display:flex; padding:36px 42px; gap:42px; border-radius:26px;
+  }
+  .pl-left { width:400px; flex:0 0 400px; display:flex; flex-direction:column; align-items:center; text-align:center; padding:12px 0; }
+  .pl-photo-wrap { width:300px; height:300px; border-radius:24px; overflow:hidden; border:3px solid var(--primary,#7c3aed); background:rgba(255,255,255,.06); box-shadow:0 0 40px rgba(124,58,237,.28); }
+  .pl-photo { width:100%; height:100%; object-fit:cover; display:block; }
+  .pl-name { margin-top:20px; font-size:44px; line-height:1.05; font-weight:900; letter-spacing:-.035em; }
+  .pl-role { margin-top:8px; font-size:20px; font-weight:800; text-transform:capitalize; color:var(--accent,#22d3ee); }
+  .pl-teamline { margin-top:16px; display:flex; align-items:center; gap:12px; font-size:21px; font-weight:800; }
+  .pl-jersey { margin-top:14px; padding:6px 16px; border-radius:999px; font-size:15px; font-weight:900; letter-spacing:.1em; background:rgba(245,158,11,.2); border:1px solid rgba(245,158,11,.5); }
+  .pl-right { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:18px; }
+  .pl-section-title { font-size:16px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; margin-bottom:12px; color:var(--secondary,#f59e0b); }
+  .pl-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .pl-stat { padding:12px 14px; border-radius:12px; background:rgba(148,163,184,.1); border:1px solid rgba(255,255,255,.1); }
+  .pl-stat span { display:block; font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.62; }
+  .pl-stat strong { display:block; margin-top:4px; font-size:30px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; }
+  .pl-recent-box { flex:1 1 auto; min-height:0; padding:16px 18px; border-radius:14px; background:rgba(15,23,42,.6); border:1px solid rgba(255,255,255,.1); overflow:hidden; }
+  .pl-recent { width:100%; border-collapse:collapse; font-size:17px; }
+  .pl-recent th { text-align:left; font-size:12px; letter-spacing:.12em; text-transform:uppercase; opacity:.6; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,.16); }
+  .pl-recent td { padding:7px 8px; border-bottom:1px solid rgba(255,255,255,.07); font-weight:700; font-variant-numeric:tabular-nums; }
+  .pl-recent td:first-child { max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pl-num { text-align:right; }
+  .pl-message { display:flex; align-items:center; justify-content:center; height:100%; font-size:26px; font-weight:800; opacity:.85; text-align:center; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="pl-card overlay-panel">
+      <div class="pl-left">
+        <div class="pl-photo-wrap"><img class="pl-photo" id="pl-photo" src="/assets/player.svg" alt="Player photo"></div>
+        <div class="pl-name" id="pl-name">Player</div>
+        <div class="pl-role" id="pl-role">—</div>
+        <div class="pl-teamline"><span id="pl-logo"></span><span id="pl-team">—</span></div>
+        <div class="pl-jersey" id="pl-jersey">JERSEY —</div>
+      </div>
+      <div class="pl-right">
+        <div><div class="pl-section-title">Career batting</div><div class="pl-grid" id="pl-bat"></div></div>
+        <div><div class="pl-section-title">Career bowling &amp; fielding</div><div class="pl-grid" id="pl-bowl"></div></div>
+        <div class="pl-recent-box">
+          <div class="pl-section-title">Recent innings</div>
+          <table class="pl-recent"><thead><tr><th>Match</th><th>Opponent</th><th class="pl-num">Runs</th><th class="pl-num">Balls</th><th class="pl-num">Overs</th><th class="pl-num">SR</th></tr></thead><tbody id="pl-recent"></tbody></table>
+          <div class="pl-message hidden" id="pl-empty">No recent innings recorded yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var onControl = OV.setupControl('player', root);
+  var params = new URLSearchParams(location.search);
+  var playerId = params.get('id') || '';
+  if (!playerId) {
+    var parts = location.pathname.split('/').filter(Boolean);
+    var index = parts.indexOf('player');
+    if (index !== -1 && parts[index + 1]) playerId = decodeURIComponent(parts[index + 1]);
+  }
+  var theme = {};
+  var profile = null;
+
+  function statTile(label, value) {
+    return '<div class="pl-stat"><span>' + OV.safeText(label) + '</span><strong>' + OV.safeText(value) + '</strong></div>';
+  }
+
+  function num(value, digits) {
+    if (value === null || value === undefined || value === '') return '0';
+    return digits != null ? Number(value).toFixed(digits) : String(value);
+  }
+
+  function renderProfile(data) {
+    if (!data || !data.player) return;
+    profile = data;
+    var player = data.player;
+    var career = data.career || {};
+    var team = player.team || {};
+
+    OV.updateText('pl-name', player.name || 'Player');
+    OV.updateText('pl-role', player.role || 'Cricketer');
+    OV.updateText('pl-team', team.name || team.shortName || 'Team');
+    OV.updateText('pl-jersey', 'JERSEY ' + (player.jersey_no != null ? player.jersey_no : '—'));
+    document.getElementById('pl-logo').innerHTML = OV.teamLogo({
+      id: team.id, name: team.name, short_name: team.shortName, color: team.color, logo_url: team.logoUrl
+    }, { theme: theme, size: 44 });
+
+    var photo = document.getElementById('pl-photo');
+    photo.onerror = function () { photo.onerror = null; photo.src = '/assets/player.svg'; };
+    var url = OV.safeUrl(player.photoUrl || player.photo_url) || '/assets/player.svg';
+    if (photo.getAttribute('src') !== url) photo.src = url;
+
+    document.getElementById('pl-bat').innerHTML = [
+      statTile('Matches', C.fmt(career.matches || 0)),
+      statTile('Runs', C.fmt(career.runs || 0)),
+      statTile('Balls', C.fmt(career.ballsFaced || 0)),
+      statTile('Fours', C.fmt(career.fours || 0)),
+      statTile('Sixes', C.fmt(career.sixes || 0)),
+      statTile('Highest', career.highest != null ? career.highest : '0'),
+      statTile('Average', num(career.battingAverage, 2)),
+      statTile('Strike rate', num(career.strikeRate, 2))
+    ].join('');
+
+    document.getElementById('pl-bowl').innerHTML = [
+      statTile('Wickets', C.fmt(career.wickets || 0)),
+      statTile('Runs conceded', C.fmt(career.runsConceded || 0)),
+      statTile('Balls bowled', C.fmt(career.ballsBowled || 0)),
+      statTile('Best bowling', career.bestBowling || '0/0'),
+      statTile('Economy', num(career.economy, 2)),
+      statTile('Catches', C.fmt(career.catches || 0)),
+      statTile('Run outs', C.fmt(career.runOuts || 0)),
+      statTile('MVP points', C.fmt(career.mvpPoints || 0))
+    ].join('');
+
+    var innings = Array.isArray(data.recentInnings) ? data.recentInnings.slice(0, 8) : [];
+    document.getElementById('pl-recent').innerHTML = innings.map(function (row) {
+      var ran = Number(row.runs) || 0;
+      var balls = Number(row.balls) || 0;
+      var sr = balls ? (ran * 100 / balls).toFixed(2) : '0.00';
+      return '<tr><td>' + OV.safeText(row.matchTitle || 'Match') + '</td>' +
+        '<td>' + OV.safeText(row.opponent || '—') + '</td>' +
+        '<td class="pl-num">' + ran + '</td><td class="pl-num">' + balls + '</td>' +
+        '<td class="pl-num">' + OV.safeText(row.overs || '0.0') + '</td>' +
+        '<td class="pl-num">' + sr + '</td></tr>';
+    }).join('');
+    document.getElementById('pl-empty').classList.toggle('hidden', innings.length > 0);
+  }
+
+  function onTheme(next) {
+    theme = next || {};
+    OV.applyThemeExtras(theme);
+    if (profile) renderProfile(profile);
+  }
+
+  C.connectSocket({
+    matchId: function () { return params.get('match') || ''; },
+    onState: function () {},
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: onTheme
+  });
+  OV.initialTheme(onTheme);
+
+  if (!playerId) {
+    document.getElementById('pl-name').textContent = 'No player selected';
+    document.getElementById('pl-role').textContent = 'Open /overlay/player/<id> or add ?id=<id>';
+    document.getElementById('pl-bat').innerHTML = '';
+    document.getElementById('pl-bowl').innerHTML = '';
+    document.getElementById('pl-empty').textContent = 'Waiting for a player id.';
+    document.getElementById('pl-empty').classList.remove('hidden');
+    return;
+  }
+
+  OV.setLoading(document.getElementById('pl-bat'), true, 'Loading player');
+  OV.setLoading(document.getElementById('pl-bowl'), true, 'Loading player');
+  OV.fetchProfile(playerId).then(function (data) {
+    if (data) renderProfile(data);
+    else {
+      document.getElementById('pl-name').textContent = 'Player unavailable';
+      document.getElementById('pl-role').textContent = 'Profile ' + playerId + ' could not be loaded';
+      OV.showError(document.getElementById('pl-bat'), 'Career data unavailable');
+      OV.setLoading(document.getElementById('pl-bowl'), false);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Toss and Playing XI Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .ts-card { position:absolute; left:50%; top:50%; width:1640px; height:920px; margin:-460px 0 0 -820px; padding:34px 44px; border-radius:26px; }
+  .ts-head { text-align:center; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.15); }
+  .ts-kicker { font-size:14px; font-weight:900; letter-spacing:.28em; text-transform:uppercase; color:var(--accent,#22d3ee); }
+  .ts-toss { margin-top:8px; font-size:46px; line-height:1.1; font-weight:900; letter-spacing:-.035em; }
+  .ts-sub { margin-top:8px; font-size:18px; font-weight:700; opacity:.68; }
+  .ts-cols { display:grid; grid-template-columns:1fr 1fr; gap:34px; margin-top:22px; }
+  .ts-team { min-width:0; padding:16px 20px; border-radius:16px; background:rgba(10,15,34,.55); border:1px solid rgba(255,255,255,.09); }
+  .ts-team-head { display:flex; align-items:center; gap:14px; padding-bottom:12px; border-bottom:2px solid var(--team-color,var(--primary)); margin-bottom:8px; }
+  .ts-team-name { font-size:30px; font-weight:900; letter-spacing:-.02em; }
+  .ts-team-tag { margin-left:auto; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; opacity:.6; }
+  .ts-row { display:grid; grid-template-columns:52px minmax(0,1fr) 205px; align-items:center; gap:12px; min-height:45px; border-bottom:1px solid rgba(255,255,255,.07); font-size:18px; font-weight:800; }
+  .ts-jersey { text-align:center; padding:3px 0; border-radius:8px; background:rgba(148,163,184,.16); font-size:16px; font-variant-numeric:tabular-nums; }
+  .ts-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ts-role { text-align:right; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; opacity:.6; }
+  .ts-empty { font-size:20px; font-weight:800; opacity:.6; padding:28px 0; text-align:center; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="ts-card overlay-panel">
+      <div class="ts-head">
+        <div class="ts-kicker">Toss result</div>
+        <div class="ts-toss" id="ts-toss">Waiting for toss</div>
+        <div class="ts-sub" id="ts-sub">Playing XI</div>
+      </div>
+      <div class="ts-cols"><div class="ts-team" id="ts-teamA"></div><div class="ts-team" id="ts-teamB"></div></div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var matchId = OV.matchIdFromQuery();
+  var onControl = OV.setupControl('toss', root);
+  var theme = {};
+  var lastState = null;
+
+  function teamName(team) { return team ? (team.short_name || team.name || 'Team') : 'Team'; }
+
+  function renderColumn(team, squad, batting, tossWinner) {
+    if (!team) return '<div class="ts-empty">Squad unavailable</div>';
+    var players = Array.isArray(squad) ? squad.slice(0, 14) : [];
+    var rows = players.length ? players.map(function (p) {
+      return '<div class="ts-row"><span class="ts-jersey">' + OV.safeText(p.jersey_no != null ? p.jersey_no : '—') + '</span>' +
+        '<span class="ts-name">' + OV.safeText(p.name || 'Player') + '</span>' +
+        '<span class="ts-role">' + OV.safeText(String(p.role || 'player').replace(/_/g, ' ')) + '</span></div>';
+    }).join('') : '<div class="ts-empty">Playing XI not announced</div>';
+    return '<div class="ts-team-head" style="--team-color:' + OV.safeColor(team.color, '#7c3aed') + '">' +
+      OV.teamLogo({ id: team.id, name: team.name, short_name: team.short_name, color: team.color, logo_url: team.logo_url }, { theme: theme, size: 48 }) +
+      '<span class="ts-team-name">' + OV.safeText(teamName(team)) + '</span>' +
+      '<span class="ts-team-tag">' + (tossWinner ? 'Toss winner' : batting ? 'Batting first' : 'Bowling first') + '</span></div>' + rows;
+  }
+
+  function render(state) {
+    if (!state) return;
+    lastState = state;
+    var match = state.match || {};
+    var squads = state.squads || {};
+    var teamA = match.teamA || {};
+    var teamB = match.teamB || {};
+
+    var winner = String(match.tossWinnerId) === String(teamA.id) ? teamA
+      : String(match.tossWinnerId) === String(teamB.id) ? teamB : null;
+    var choice = match.tossChoice || '';
+    var action = /bat/i.test(choice) ? 'elected to bat first' : /field|bowl/i.test(choice) ? 'elected to field first' : 'chose ' + choice;
+    OV.updateText('ts-toss', winner ? teamName(winner) + ' won the toss and ' + action : 'Toss result pending');
+
+    var battingFirst = match.battingFirstId || match.tossWinnerId;
+    var firstIsA = String(battingFirst) === String(teamA.id);
+    OV.updateText('ts-sub', [match.title || 'Match', match.venue || '', match.matchNo ? 'Match ' + match.matchNo : ''].filter(Boolean).join(' · '));
+
+    document.getElementById('ts-teamA').innerHTML = renderColumn(teamA, squads[teamA.id], firstIsA, String(match.tossWinnerId) === String(teamA.id));
+    document.getElementById('ts-teamB').innerHTML = renderColumn(teamB, squads[teamB.id], !firstIsA, String(match.tossWinnerId) === String(teamB.id));
+  }
+
+  function onTheme(next) {
+    theme = next || {};
+    OV.applyThemeExtras(theme);
+    if (lastState) render(lastState);
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: render,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: onTheme
+  });
+  OV.initialTheme(onTheme);
+  OV.fetchState(matchId).then(function (state) { if (state) render(state); });
+})();
+</script>
+</body>
+</html>

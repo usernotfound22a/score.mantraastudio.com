@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Match Result Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .rs-card { position:absolute; left:50%; top:50%; width:1640px; height:920px; margin:-460px 0 0 -820px; padding:38px 48px; border-radius:28px; }
+  .rs-head { text-align:center; }
+  .rs-kicker { font-size:15px; font-weight:900; letter-spacing:.3em; text-transform:uppercase; color:var(--accent,#22d3ee); }
+  .rs-title { margin-top:8px; font-size:34px; font-weight:900; letter-spacing:-.03em; opacity:.9; }
+  .rs-result {
+    margin:22px auto 0; padding:20px 26px; border-radius:18px; text-align:center;
+    background:linear-gradient(90deg,rgba(34,197,94,.12),rgba(34,197,94,.28),rgba(34,197,94,.12));
+    border:2px solid rgba(34,197,94,.55); box-shadow:0 0 60px rgba(34,197,94,.18);
+    font-size:50px; line-height:1.1; font-weight:900; letter-spacing:-.035em;
+  }
+  .rs-scores { display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-top:28px; }
+  .rs-score-card { padding:22px 26px; border-radius:18px; background:rgba(10,15,34,.6); border:2px solid rgba(255,255,255,.1); display:flex; align-items:center; gap:20px; }
+  .rs-score-card.winner { border-color:rgba(34,197,94,.7); box-shadow:0 0 36px rgba(34,197,94,.2); }
+  .rs-score-info { flex:1 1 auto; min-width:0; }
+  .rs-team { font-size:28px; font-weight:900; letter-spacing:-.02em; }
+  .rs-inning { font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.6; margin-top:2px; }
+  .rs-score { margin-top:8px; font-size:52px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+  .rs-meta { margin-top:6px; font-size:15px; font-weight:800; opacity:.7; }
+  .rs-motm { margin-top:26px; display:flex; align-items:center; gap:22px; padding:18px 24px; border-radius:18px; background:linear-gradient(100deg,rgba(124,58,237,.24),rgba(15,23,42,.5)); border:1px solid rgba(124,58,237,.4); }
+  .rs-motm-photo { width:104px; height:104px; flex:0 0 104px; border-radius:16px; object-fit:cover; background:rgba(255,255,255,.08); border:2px solid var(--primary,#7c3aed); }
+  .rs-motm-label { font-size:12px; font-weight:900; letter-spacing:.2em; text-transform:uppercase; color:var(--secondary,#f59e0b); }
+  .rs-motm-name { font-size:32px; font-weight:900; letter-spacing:-.02em; margin-top:2px; }
+  .rs-motm-detail { font-size:17px; font-weight:800; opacity:.75; margin-top:2px; }
+  .rs-points { margin-left:auto; text-align:right; }
+  .rs-points strong { display:block; font-size:44px; line-height:1; font-weight:900; color:var(--secondary,#f59e0b); }
+  .rs-performers { margin-top:18px; display:flex; justify-content:space-between; gap:28px; font-size:18px; font-weight:800; opacity:.85; }
+  .rs-performers span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="rs-card overlay-panel">
+      <div class="rs-head"><div class="rs-kicker">Match result</div><div class="rs-title" id="rs-title">—</div></div>
+      <div class="rs-result" id="rs-result">Match in progress</div>
+      <div class="rs-scores"><div class="rs-score-card" id="rs-cardA"></div><div class="rs-score-card" id="rs-cardB"></div></div>
+      <div class="rs-motm">
+        <img class="rs-motm-photo" id="rs-motm-photo" src="/assets/player.svg" alt="Player photo">
+        <div><div class="rs-motm-label">Player of the match</div><div class="rs-motm-name" id="rs-motm-name">To be announced</div><div class="rs-motm-detail" id="rs-motm-detail">—</div></div>
+        <div class="rs-points"><span class="rs-motm-label">MVP points</span><strong id="rs-points">—</strong></div>
+      </div>
+      <div class="rs-performers"><span id="rs-bat-performer">Top batter —</span><span id="rs-bowl-performer">Top bowler —</span></div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var matchId = OV.matchIdFromQuery();
+  var onControl = OV.setupControl('result', root);
+  var state = null;
+  var report = null;
+  var profileFor = '';
+
+  function inningsFor(teamId) {
+    var list = (state && state.allInnings) || ((report && report.scorecard && report.scorecard.innings) || []);
+    for (var i = 0; i < list.length; i += 1) {
+      if (String(list[i].battingTeam && list[i].battingTeam.id) === String(teamId)) return list[i];
+    }
+    return list[0] && String(teamId) === String((state && state.match && state.match.teamA && state.match.teamA.id)) ? list[0] : null;
+  }
+
+  function scoreCard(team, cardId) {
+    var innings = inningsFor(team && team.id) || {};
+    var match = (state && state.match) || (report && report.match) || {};
+    var resultText = match.resultText || '';
+    var name = team && (team.short_name || team.name) || 'Team';
+    var winner = resultText && resultText.toLowerCase().indexOf(name.toLowerCase()) !== -1;
+    var node = document.getElementById(cardId);
+    node.className = 'rs-score-card' + (winner ? ' winner' : '');
+    node.innerHTML = OV.teamLogo(team || {}, { size: 74 }) +
+      '<div class="rs-score-info"><div class="rs-team">' + OV.safeText(name) + '</div>' +
+      '<div class="rs-inning">' + (innings.inningsNo ? 'Innings ' + innings.inningsNo : 'Innings') + '</div>' +
+      '<div class="rs-score">' + (innings.runs || 0) + '/' + (innings.wickets || 0) +
+      ' <span style="font-size:24px;opacity:.7">(' + OV.safeText(innings.overs || '0.0') + ')</span></div>' +
+      '<div class="rs-meta">CRR ' + (innings.runRate != null ? Number(innings.runRate).toFixed(2) : '0.00') + '</div></div>';
+  }
+
+  function render() {
+    var match = (state && state.match) || (report && report.match) || {};
+    var resultText = match.resultText || (report && report.resultText) ||
+      (state && state.chase && state.chase.statusText) || 'Match in progress';
+    OV.updateText('rs-title', [match.title || 'Match', match.venue || '', match.matchNo ? 'Match ' + match.matchNo : ''].filter(Boolean).join(' · '));
+    OV.updateText('rs-result', resultText);
+    scoreCard(match.teamA, 'rs-cardA');
+    scoreCard(match.teamB, 'rs-cardB');
+
+    var motm = report && report.motm ? report.motm.player : null;
+    var motmName = motm ? motm.name : '';
+    if (!motmName && state && state.match && state.match.motmPlayerId) {
+      motmName = OV.playerNameFromState(state.match.motmPlayerId, state) || 'Player of the match';
+    }
+    OV.updateText('rs-motm-name', motmName || 'To be announced');
+    OV.updateText('rs-points', motm && motm.total != null ? motm.total : '—');
+
+    if (motm && motm.id && profileFor !== String(motm.id)) {
+      profileFor = String(motm.id);
+      OV.fetchProfile(motm.id).then(function (profile) {
+        if (!profile || !profile.player) return;
+        var photo = document.getElementById('rs-motm-photo');
+        var url = OV.safeUrl(profile.player.photoUrl || profile.player.photo_url) || '/assets/player.svg';
+        photo.onerror = function () { photo.onerror = null; photo.src = '/assets/player.svg'; };
+        if (photo.getAttribute('src') !== url) photo.src = url;
+        var team = profile.player.team || {};
+        OV.updateText('rs-motm-detail', [profile.player.role || '', team.name || team.shortName || ''].filter(Boolean).join(' · '));
+      });
+    } else if (!motm) {
+      OV.updateText('rs-points', '—');
+    }
+
+    var top = (report && report.topPerformers) || {};
+    var bat = top.batting && top.batting[0];
+    var bowl = top.bowling && top.bowling[0];
+    OV.updateText('rs-bat-performer', bat ? 'Top batter: ' + bat.name + ' · ' + bat.runs + ' runs' : 'Top batter —');
+    OV.updateText('rs-bowl-performer', bowl ? 'Top bowler: ' + bowl.name + ' · ' + bowl.wickets + ' wickets' : 'Top bowler —');
+  }
+
+  function onState(next) {
+    state = next || state;
+    render();
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: onState,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: function () {}
+  });
+  OV.initialTheme();
+  OV.fetchState(matchId).then(function (next) { if (next) onState(next); });
+  OV.fetchReport(matchId).then(function (next) { if (next) { report = next; render(); } });
+})();
+</script>
+</body>
+</html>

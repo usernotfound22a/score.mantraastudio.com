@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Cricket Live</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .tab-panel { margin-top: 4px; }
+    .nav-menu { position: relative; }
+    .nav-menu summary { list-style: none; cursor: pointer; }
+    .nav-menu summary::-webkit-details-marker { display: none; }
+    .nav-menu .menu-pop {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+      width: 260px; display: grid; gap: 4px; max-height: 70vh; overflow-y: auto;
+    }
+    .overlay-link {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+      background: rgba(148,163,184,.08);
+    }
+    .overlay-link .row { gap: 6px; flex: 0 0 auto; }
+    .preview-card {
+      min-height: 300px; border-radius: 14px; padding: 20px;
+      background: linear-gradient(135deg, var(--primary), var(--bg)); color: #fff;
+    }
+    .preview-card .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
+    .preview-card img { width: 42px; height: 42px; object-fit: contain; }
+    .preview-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 5px; vertical-align: -2px; }
+    .form-grid > div { min-width: 0; }
+    .clickable { cursor: pointer; }
+    .json-box {
+      white-space: pre-wrap; word-break: break-word; max-height: 280px; overflow: auto;
+      background: rgba(15,23,42,.7); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+  </style>
+</head>
+<body class="dashboard">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="ball"></span>
+        <div>Admin<small>Cricket live control center</small></div>
+      </div>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="btn small" href="/">Home</a>
+        <a class="btn small" href="/scorer">Scorer</a>
+        <details class="nav-menu">
+          <summary class="btn small">Overlays</summary>
+          <div class="menu-pop card" id="navOverlays"></div>
+        </details>
+        <a class="btn small" href="/api-docs.html">API Docs</a>
+        <button id="darkToggle" class="btn small" type="button">Light</button>
+        <button id="logoutBtn" class="btn small danger" type="button">Logout</button>
+      </nav>
+    </header>
+
+    <section id="loginScreen" class="card narrow">
+      <h2>Admin sign in</h2>
+      <p class="muted tiny">Manage matches, teams, players, theme and broadcasts.</p>
+      <form id="loginForm">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" name="username" autocomplete="username" value="admin" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        <div class="row" style="margin-top: 14px;">
+          <button class="btn primary" type="submit">Sign in</button>
+        </div>
+      </form>
+      <p id="loginHint" class="muted tiny" style="margin-top: 14px;">Seeded account: admin / admin123</p>
+    </section>
+
+    <div id="adminApp" class="hidden">
+      <div id="tabBar" class="row" style="margin-bottom: 16px;">
+        <button class="btn small active" type="button" data-tab="dashboard">Dashboard</button>
+        <button class="btn small" type="button" data-tab="matches">Matches</button>
+        <button class="btn small" type="button" data-tab="teams">Teams &amp; Players</button>
+        <button class="btn small" type="button" data-tab="theme">Theme</button>
+        <button class="btn small" type="button" data-tab="leaderboards">Leaderboards</button>
+        <button class="btn small" type="button" data-tab="series">Series / Points</button>
+        <button class="btn small" type="button" data-tab="settings">Settings</button>
+      </div>
+
+      <section class="tab-panel" id="tab-dashboard">
+        <div class="grid cols-4">
+          <div class="card"><div class="stat-label">Matches</div><div id="statMatches" class="stat-value">0</div></div>
+          <div class="card"><div class="stat-label">Live matches</div><div id="statLive" class="stat-value">0</div></div>
+          <div class="card"><div class="stat-label">Teams</div><div id="statTeams" class="stat-value">0</div></div>
+          <div class="card"><div class="stat-label">Players</div><div id="statPlayers" class="stat-value">0</div></div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h2>Quick actions</h2>
+          <div class="row">
+            <button id="qaRefresh" class="btn primary" type="button">Refresh data</button>
+            <a class="btn" href="/scorer">Open scorer</a>
+            <button id="qaCreate" class="btn" type="button">Create a match</button>
+            <button id="qaBackup" class="btn" type="button">Run backup</button>
+            <a class="btn" href="/api-docs.html">API documentation</a>
+          </div>
+        </div>
+
+        <div class="grid cols-2" style="margin-top: 16px;">
+          <div class="card">
+            <h2>Selected match</h2>
+            <div class="row">
+              <select id="matchSelect" aria-label="Select match"></select>
+              <button id="selectMatchBtn" class="btn primary small" type="button">Select</button>
+            </div>
+            <div id="selectedMatchInfo" style="margin-top: 12px;"></div>
+            <div id="selectedMatchStats" class="muted tiny" style="margin-top: 8px;"></div>
+            <div class="row" style="margin-top: 10px;">
+              <a id="openScorerLink" class="btn small" href="/scorer">Score in scorer</a>
+              <button id="copyMatchLink" class="btn small" type="button">Copy match link</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Overlay links</h2>
+            <p class="muted tiny">Public read-only URLs. Use each one as an OBS Browser source.</p>
+            <div id="overlayLinks" class="grid" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-matches">
+        <div class="card">
+          <h2>Create match</h2>
+          <form id="createMatchForm">
+            <div class="grid cols-3 form-grid">
+              <div><label for="cmTitle">Title</label><input id="cmTitle" placeholder="Mumbai vs Kathmandu"></div>
+              <div><label for="cmTeamA">Team A</label><select id="cmTeamA" required></select></div>
+              <div><label for="cmTeamB">Team B</label><select id="cmTeamB" required></select></div>
+            </div>
+            <div class="grid cols-3 form-grid">
+              <div><label for="cmOvers">Overs</label><input id="cmOvers" type="number" min="1" max="100" value="20"></div>
+              <div><label for="cmSeries">Series</label><select id="cmSeries"></select></div>
+              <div><label for="cmVenue">Venue</label><input id="cmVenue" value="Main Ground"></div>
+            </div>
+            <div class="grid cols-3 form-grid">
+              <div><label for="cmTossWinner">Toss winner</label><select id="cmTossWinner"></select></div>
+              <div><label for="cmTossChoice">Chose to</label><select id="cmTossChoice"><option value="bat">Bat</option><option value="bowl">Bowl</option></select></div>
+              <div><label for="cmBattingFirst">Batting first</label><select id="cmBattingFirst"></select></div>
+            </div>
+            <div class="row" style="margin-top: 14px;">
+              <button class="btn primary" type="submit">Create match</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="row" style="justify-content: space-between;">
+            <h2>All matches</h2>
+            <button id="refreshMatchesBtn" class="btn small" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Match</th><th>Status</th><th>Teams</th><th>Score</th><th>Actions</th></tr></thead>
+              <tbody id="matchesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="finishPanel" class="card hidden" style="margin-top: 16px;">
+          <h2>Finish match</h2>
+          <p id="finishMatchLabel" class="muted tiny"></p>
+          <input id="finishMatchId" type="hidden">
+          <label for="finishResult">Result text</label>
+          <input id="finishResult" placeholder="Mumbai Titans won by 12 runs">
+          <label for="finishMotm">Man of the Match</label>
+          <select id="finishMotm"></select>
+          <div class="row" style="margin-top: 12px;">
+            <button id="saveFinishBtn" class="btn primary" type="button">Save result</button>
+            <button id="cancelFinishBtn" class="btn" type="button">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-teams">
+        <div class="grid cols-2">
+          <div class="card">
+            <h2>Teams</h2>
+            <form id="teamForm">
+              <input id="teamEditId" type="hidden">
+              <label for="teamName">Name</label>
+              <input id="teamName" required>
+              <label for="teamShortName">Short name</label>
+              <input id="teamShortName" required>
+              <label for="teamLogoUrl">Logo URL</label>
+              <input id="teamLogoUrl" placeholder="/assets/team-red.svg">
+              <label for="teamColor">Color</label>
+              <input id="teamColor" type="color" value="#2563eb" style="max-width: 120px;">
+              <div class="row" style="margin-top: 12px;">
+                <button id="saveTeamBtn" class="btn primary" type="submit">Save team</button>
+                <button id="resetTeamBtn" class="btn" type="button">Clear form</button>
+              </div>
+            </form>
+            <div class="table-wrap" style="margin-top: 14px;">
+              <table>
+                <thead><tr><th>Team</th><th>Short</th><th>Actions</th></tr></thead>
+                <tbody id="teamsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Players</h2>
+            <form id="playerForm">
+              <input id="playerEditId" type="hidden">
+              <div class="grid cols-2 form-grid">
+                <div><label for="playerName">Name</label><input id="playerName" required></div>
+                <div><label for="playerTeam">Team</label><select id="playerTeam" required></select></div>
+              </div>
+              <label for="playerPhoto">Photo URL</label>
+              <input id="playerPhoto" value="/assets/player.svg">
+              <div class="grid cols-2 form-grid">
+                <div><label for="playerRole">Role</label><select id="playerRole"><option value="batsman">Batsman</option><option value="bowler">Bowler</option><option value="all-rounder">All-rounder</option><option value="wicket-keeper">Wicket-keeper</option></select></div>
+                <div><label for="playerJersey">Jersey no.</label><input id="playerJersey" type="number" min="0" max="999"></div>
+              </div>
+              <label for="playerBatting">Batting style</label>
+              <input id="playerBatting" placeholder="Right-hand bat">
+              <label for="playerBowling">Bowling style</label>
+              <input id="playerBowling" placeholder="Right-arm medium">
+              <label class="row" for="playerSub" style="margin-top: 10px;"><input id="playerSub" type="checkbox" style="width: auto; flex: 0 0 auto;"> Substitute</label>
+              <div class="row" style="margin-top: 12px;">
+                <button id="savePlayerBtn" class="btn primary" type="submit">Save player</button>
+                <button id="resetPlayerBtn" class="btn" type="button">Clear form</button>
+              </div>
+            </form>
+            <div class="table-wrap" style="margin-top: 14px;">
+              <table>
+                <thead><tr><th>Player</th><th>Team</th><th>Role</th><th>Actions</th></tr></thead>
+                <tbody id="playersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-theme">
+        <div class="grid cols-2">
+          <div class="card">
+            <h2>Theme settings</h2>
+            <div class="grid cols-2 form-grid">
+              <div><label for="themePrimary">Primary</label><input id="themePrimary" type="color" value="#7c3aed"></div>
+              <div><label for="themeSecondary">Secondary</label><input id="themeSecondary" type="color" value="#f59e0b"></div>
+              <div><label for="themeAccent">Accent</label><input id="themeAccent" type="color" value="#22d3ee"></div>
+              <div><label for="themeBackground">Background</label><input id="themeBackground" type="color" value="#0b1020"></div>
+              <div><label for="themeText">Text</label><input id="themeText" type="color" value="#ffffff"></div>
+              <div>
+                <label for="themeFont">Font</label>
+                <select id="themeFont">
+                  <option value="Roboto">Roboto</option>
+                  <option value="Poppins">Poppins</option>
+                  <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
+                </select>
+              </div>
+            </div>
+            <h3 style="margin-top: 16px;">Team logos</h3>
+            <div id="themeTeamLogos" class="grid"></div>
+            <label for="themeSponsorLogo">Sponsor logo URL</label>
+            <input id="themeSponsorLogo" placeholder="https://example.com/logo.png">
+            <label for="themeSponsorText">Sponsor text</label>
+            <input id="themeSponsorText" placeholder="Presented by Cricket Live">
+            <label class="row" for="themeShowSponsor" style="margin-top: 10px;"><input id="themeShowSponsor" type="checkbox" checked style="width: auto; flex: 0 0 auto;"> Show sponsor</label>
+            <label class="row" for="themeCompact" style="margin-top: 6px;"><input id="themeCompact" type="checkbox" style="width: auto; flex: 0 0 auto;"> Compact mode</label>
+            <div class="row" style="margin-top: 14px;">
+              <button id="saveThemeBtn" class="btn primary" type="button">Save theme</button>
+              <button id="reloadThemeBtn" class="btn" type="button">Reload saved theme</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Live preview</h2>
+            <div id="themePreview" class="preview-card">
+              <div class="row" style="justify-content: space-between;">
+                <span class="chip"><img id="previewLogoA" src="/assets/team-red.svg" alt=""> <span id="previewTeamA">Team A</span></span>
+                <span class="badge live">LIVE</span>
+                <span class="chip"><span id="previewTeamB">Team B</span> <img id="previewLogoB" src="/assets/team-blue.svg" alt=""></span>
+              </div>
+              <div style="margin-top: 30px; font-size: 52px; font-weight: 900; letter-spacing: -.04em;" id="previewScore">168/4</div>
+              <div id="previewOvers" style="opacity: .8;">20.0 overs</div>
+              <div id="previewSponsor" style="margin-top: 30px; opacity: .85;"></div>
+              <div id="previewPalette" class="tiny" style="margin-top: 12px;"></div>
+            </div>
+            <p class="muted tiny" style="margin-top: 10px;">Saving broadcasts <span class="mono">theme:update</span> to all connected overlays.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-leaderboards">
+        <div class="row" style="justify-content: space-between;">
+          <h2>Career leaderboards</h2>
+          <div class="row">
+            <select id="lbLimit" aria-label="Leaderboard limit" style="max-width: 110px;">
+              <option value="5">Top 5</option>
+              <option value="10" selected>Top 10</option>
+              <option value="25">Top 25</option>
+            </select>
+            <button id="refreshLeaderboardsBtn" class="btn small" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 12px;">
+          <h3>Top batsmen</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Player</th><th>Team</th><th>M</th><th>Runs</th><th>BF</th><th>4s</th><th>6s</th><th>HS</th><th>Avg</th><th>SR</th><th>50s</th><th>100s</th></tr></thead>
+            <tbody id="lbBatsmenBody"></tbody>
+          </table></div>
+        </div>
+        <div class="card" style="margin-top: 16px;">
+          <h3>Top bowlers</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Player</th><th>Team</th><th>M</th><th>Wkts</th><th>Runs</th><th>Balls</th><th>Best</th><th>Econ</th><th>5w</th></tr></thead>
+            <tbody id="lbBowlersBody"></tbody>
+          </table></div>
+        </div>
+        <div class="card" style="margin-top: 16px;">
+          <h3>MVP</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Player</th><th>Team</th><th>M</th><th>Runs</th><th>Wkts</th><th>Catches</th><th>MVP pts</th></tr></thead>
+            <tbody id="lbMvpBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-series">
+        <div class="grid cols-2">
+          <div class="card">
+            <h2>Create series</h2>
+            <form id="seriesForm">
+              <label for="seriesName">Name</label>
+              <input id="seriesName" required>
+              <label for="seriesSeason">Season</label>
+              <input id="seriesSeason" placeholder="2026">
+              <div class="row" style="margin-top: 12px;"><button class="btn primary" type="submit">Create series</button></div>
+            </form>
+            <h3 style="margin-top: 18px;">Series list</h3>
+            <div id="seriesList" class="grid"></div>
+          </div>
+          <div class="card">
+            <h2>Points table</h2>
+            <div class="row">
+              <select id="pointsSeries" aria-label="Select series"></select>
+              <button id="refreshPointsBtn" class="btn small" type="button">Refresh</button>
+              <button id="recalcPointsBtn" class="btn primary small" type="button">Recalculate points</button>
+            </div>
+            <div class="table-wrap" style="margin-top: 12px;"><table>
+              <thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th></tr></thead>
+              <tbody id="pointsBody"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel hidden" id="tab-settings">
+        <div class="grid cols-2">
+          <div class="card">
+            <h2>Language</h2>
+            <label for="langSelect">Broadcast language</label>
+            <div class="row">
+              <select id="langSelect">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="ne">नेपाली</option>
+              </select>
+              <button id="saveLangBtn" class="btn primary" type="button">Save language</button>
+            </div>
+            <h3 style="margin-top: 18px;">Data export</h3>
+            <div class="row">
+              <button id="exportJsonBtn" class="btn" type="button">Download JSON</button>
+              <select id="csvTable" aria-label="CSV table" style="max-width: 180px;">
+                <option value="matches">matches</option>
+                <option value="teams">teams</option>
+                <option value="players">players</option>
+                <option value="series">series</option>
+                <option value="balls">balls</option>
+                <option value="innings">innings</option>
+                <option value="points_table">points_table</option>
+              </select>
+              <button id="exportCsvBtn" class="btn" type="button">Download CSV</button>
+              <button id="backupBtn" class="btn" type="button">Run backup</button>
+            </div>
+            <div id="backupResult" class="muted tiny" style="margin-top: 10px;"></div>
+          </div>
+
+          <div class="card">
+            <h2>Integrations</h2>
+            <div id="integrationStatus" class="json-box mono tiny">Loading</div>
+            <h3 style="margin-top: 14px;">External score</h3>
+            <div id="externalScore" class="json-box mono tiny">Loading</div>
+            <div class="row" style="margin-top: 10px;">
+              <button id="refreshExternalBtn" class="btn small" type="button">Refresh external score</button>
+              <button id="syncExternalBtn" class="btn primary small" type="button">Sync now</button>
+            </div>
+            <h3 style="margin-top: 18px;">Overlay visibility</h3>
+            <div class="row">
+              <select id="controlOverlay" aria-label="Overlay target">
+                <option value="">All overlays</option>
+                <option value="scorebar">scorebar</option>
+                <option value="batsman">batsman</option>
+                <option value="lastballs">lastballs</option>
+                <option value="boundary">boundary</option>
+                <option value="summary">summary</option>
+                <option value="target">target</option>
+                <option value="toss">toss</option>
+                <option value="result">result</option>
+                <option value="player">player</option>
+              </select>
+              <button id="showOverlayBtn" class="btn primary small" type="button">Show</button>
+              <button id="hideOverlayBtn" class="btn small" type="button">Hide</button>
+            </div>
+            <p class="muted tiny" style="margin-top: 8px;">Control messages are broadcast to every connected overlay via Socket.IO.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toastHost"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/admin/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Scorecard Summary Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .sm-wrap { position:absolute; inset:0; padding:30px 34px; display:flex; flex-direction:column; gap:18px; }
+  .sm-head { height:96px; flex:0 0 96px; display:flex; align-items:center; justify-content:space-between; padding:0 26px; border-radius:18px; background:linear-gradient(90deg,rgba(10,14,30,.96),rgba(24,24,58,.94)); border:1px solid rgba(255,255,255,.14); }
+  .sm-title { font-size:32px; line-height:1.1; font-weight:900; letter-spacing:-.03em; }
+  .sm-sub { margin-top:5px; font-size:15px; font-weight:700; opacity:.65; letter-spacing:.05em; }
+  .sm-result { max-width:820px; text-align:right; }
+  .sm-result-label { font-size:12px; font-weight:900; letter-spacing:.22em; text-transform:uppercase; color:var(--accent,#22d3ee); }
+  .sm-result-text { font-size:27px; line-height:1.15; font-weight:900; margin-top:4px; color:#fff; }
+  .sm-cols { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+  .sm-innings { min-width:0; padding:16px 20px 14px; border-radius:18px; background:linear-gradient(160deg,rgba(12,17,38,.94),rgba(22,27,56,.9)); border:1px solid rgba(255,255,255,.13); overflow:hidden; }
+  .sm-inn-head { display:flex; align-items:center; gap:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.15); margin-bottom:10px; }
+  .sm-inn-name { font-size:23px; font-weight:900; letter-spacing:-.02em; }
+  .sm-inn-score { margin-left:auto; font-size:30px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+  .sm-inn-meta { font-size:13px; font-weight:800; opacity:.68; }
+  .sm-label { font-size:11px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; color:var(--secondary,#f59e0b); margin:10px 0 3px; }
+  .sm-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .sm-table th { font-size:10px; letter-spacing:.09em; text-transform:uppercase; opacity:.55; padding:2px 6px; text-align:right; border-bottom:1px solid rgba(255,255,255,.13); }
+  .sm-table th:first-child { text-align:left; width:46%; }
+  .sm-table td { font-size:14px; line-height:1.25; padding:3px 6px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; border-bottom:1px solid rgba(255,255,255,.05); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sm-table td:first-child { text-align:left; font-weight:800; }
+  .sm-table tr.on-strike td:first-child::after { content:' *'; color:var(--accent,#22d3ee); }
+  .sm-bottom { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  .sm-list { font-size:12px; line-height:1.45; font-weight:700; opacity:.86; }
+  .sm-list div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sm-extras { font-size:13px; font-weight:800; opacity:.85; margin-top:6px; }
+  .sm-foot { height:24px; flex:0 0 24px; display:flex; justify-content:space-between; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; opacity:.5; }
+  .sm-empty { font-size:19px; font-weight:800; opacity:.6; text-align:center; padding:80px 0; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="sm-wrap">
+      <div class="sm-head overlay-panel">
+        <div><div class="sm-title" id="sm-title">Match scorecard</div><div class="sm-sub" id="sm-sub">—</div></div>
+        <div class="sm-result"><div class="sm-result-label">Result</div><div class="sm-result-text" id="sm-result">Match in progress</div></div>
+      </div>
+      <div class="sm-cols" id="sm-cols"></div>
+      <div class="sm-foot"><span>Cricket Live Overlay System</span><span id="sm-generated">—</span></div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var matchId = OV.matchIdFromQuery();
+  var onControl = OV.setupControl('summary', root);
+  var renderTimer = null;
+
+  function tableRows(headers, rows) {
+    return '<table class="sm-table"><thead><tr>' + headers.map(function (h) {
+      return '<th>' + OV.safeText(h) + '</th>';
+    }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  }
+
+  function battingTable(innings) {
+    var batters = (innings.batters || []).slice(0, 12);
+    var rows = batters.length ? batters.map(function (b) {
+      return '<tr' + (b.onStrike ? ' class="on-strike"' : '') + '><td>' + OV.safeText(b.name || '—') + '</td>' +
+        '<td>' + (b.runs || 0) + '</td><td>' + (b.ballsFaced || 0) + '</td>' +
+        '<td>' + (b.fours || 0) + '</td><td>' + (b.sixes || 0) + '</td>' +
+        '<td>' + (b.strikeRate != null ? Number(b.strikeRate).toFixed(1) : '0.0') + '</td></tr>';
+    }) : ['<tr><td colspan="6" style="text-align:center;opacity:.6">No batting data yet</td></tr>'];
+    return tableRows(['Batter', 'R', 'B', '4s', '6s', 'SR'], rows);
+  }
+
+  function bowlingTable(innings) {
+    var bowlers = (innings.bowlers || []).slice(0, 8);
+    var rows = bowlers.length ? bowlers.map(function (b) {
+      return '<tr><td>' + OV.safeText(b.name || '—') + '</td><td>' + OV.safeText(b.overs || '0.0') + '</td>' +
+        '<td>' + (b.runs || 0) + '</td><td>' + (b.wickets || 0) + '</td>' +
+        '<td>' + (b.economy != null ? Number(b.economy).toFixed(1) : '0.0') + '</td>' +
+        '<td>' + (b.maidens || 0) + '</td></tr>';
+    }) : ['<tr><td colspan="6" style="text-align:center;opacity:.6">No bowling data yet</td></tr>'];
+    return tableRows(['Bowler', 'O', 'R', 'W', 'Econ', 'Mdn'], rows);
+  }
+
+  function inningPanel(innings, match) {
+    if (!innings) {
+      return '<div class="sm-innings overlay-panel"><div class="sm-empty">Innings not started</div></div>';
+    }
+    var team = innings.battingTeam || {};
+    var extras = innings.extras || {};
+    var fow = (innings.fallOfWickets || []).slice(0, 9).map(function (w) {
+      return '<div>' + (w.wicketNumber || '') + '. ' + OV.safeText(w.player || 'Batter') + ' ' +
+        (w.runs || 0) + ' (' + OV.safeText(w.over || '0.0') + ' ov) · ' + OV.safeText(w.type || 'out') + '</div>';
+    }).join('') || '<div style="opacity:.55">None</div>';
+    var partnerships = (innings.partnerships || []).slice(0, 9).map(function (p) {
+      return '<div>' + (p.runs || 0) + ' (' + (p.balls || 0) + 'b) · ' +
+        OV.safeText(p.batter1Name || '') + ' / ' + OV.safeText(p.batter2Name || '') + '</div>';
+    }).join('') || '<div style="opacity:.55">None</div>';
+    var extrasLine = 'Wd ' + (extras.wides || 0) + ' · NB ' + (extras.noBalls || 0) +
+      ' · B ' + (extras.byes || 0) + ' · LB ' + (extras.legByes || 0) +
+      ' · Total ' + (extras.total || 0);
+
+    return '<div class="sm-innings overlay-panel">' +
+      '<div class="sm-inn-head">' +
+        '<span>' + OV.teamLogo({ id: team.id, name: team.name, short_name: team.short_name, color: team.color, logo_url: team.logo_url }, { size: 42 }) + '</span>' +
+        '<span><span class="sm-inn-name">' + OV.safeText(team.short_name || team.name || 'Team') + '</span>' +
+        '<span class="sm-inn-meta"> · Innings ' + (innings.inningsNo || 1) + (innings.isSuper ? ' · Super Over' : '') + '</span></span>' +
+        '<span class="sm-inn-score">' + (innings.runs || 0) + '/' + (innings.wickets || 0) + ' <span style="font-size:16px;opacity:.7">(' + OV.safeText(innings.overs || '0.0') + ')</span></span>' +
+      '</div>' +
+      '<div class="sm-label">Batting · CRR ' + (innings.runRate != null ? Number(innings.runRate).toFixed(2) : '0.00') + '</div>' + battingTable(innings) +
+      '<div class="sm-label">Bowling</div>' + bowlingTable(innings) +
+      '<div class="sm-extras">' + OV.safeText(extrasLine) + '</div>' +
+      '<div class="sm-bottom"><div><div class="sm-label">Fall of wickets</div><div class="sm-list">' + fow + '</div></div>' +
+      '<div><div class="sm-label">Partnerships</div><div class="sm-list">' + partnerships + '</div></div></div>' +
+    '</div>';
+  }
+
+  function render(data) {
+    if (!data) return;
+    var match = data.match || {};
+    var innings = Array.isArray(data.innings) ? data.innings : (data.allInnings || []);
+    var first = innings.filter(function (i) { return i.inningsNo === 1; })[0] || innings[0];
+    var second = innings.filter(function (i) { return i.inningsNo === 2; })[0] || innings[1];
+    var superOver = innings.filter(function (i) { return i.isSuper; })[0];
+
+    OV.updateText('sm-title', match.title || 'Match scorecard');
+    OV.updateText('sm-sub', [match.matchNo ? 'Match ' + match.matchNo : '', match.venue || '',
+      OV.statusLabel({ match: match })].filter(Boolean).join(' · '));
+    OV.updateText('sm-result', match.resultText || (data.chase && data.chase.statusText) || 'Match in progress');
+    document.getElementById('sm-cols').innerHTML = inningPanel(first, match) + inningPanel(second || superOver, match);
+    var stamp = superOver ? 'Super over included' : (data.generatedAt || 'Live scorecard');
+    OV.updateText('sm-generated', stamp);
+  }
+
+  function schedule(state) {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () { render(state); }, 100);
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: schedule,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: function () {}
+  });
+  OV.initialTheme();
+  OV.setLoading(document.getElementById('sm-cols'), true, 'Loading scorecard');
+  OV.fetchScorecard(matchId).then(function (card) {
+    if (card) { render(card); return; }
+    return OV.fetchState(matchId).then(function (state) {
+      if (state) render(state);
+      else OV.showError(document.getElementById('sm-cols'), 'Scorecard unavailable for this match');
+    });
+  });
+})();
+</script>
+</body>
+</html>

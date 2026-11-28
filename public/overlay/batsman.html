@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Batsman Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .bat-card {
+    position:absolute; left:56px; top:56px; width:730px; padding:20px 22px 18px;
+    border-radius:18px; font-size:20px;
+  }
+  .bat-card.pos-tr { left:auto; right:56px; }
+  .bat-card.pos-bl { top:auto; bottom:220px; }
+  .bat-card.pos-br { left:auto; right:56px; top:auto; bottom:220px; }
+  .bat-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .bat-title { font-size:16px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; color:var(--accent,#22d3ee); }
+  .bat-tags { display:flex; gap:8px; }
+  .bat-tag { padding:4px 12px; border-radius:999px; font-size:12px; font-weight:900; letter-spacing:.08em; background:rgba(148,163,184,.18); border:1px solid rgba(255,255,255,.2); }
+  .bat-tag.live { background:rgba(239,68,68,.25); border-color:rgba(239,68,68,.6); }
+  .bat-tag.freehit { background:rgba(245,158,11,.28); border-color:rgba(245,158,11,.7); color:#fde68a; }
+  .bat-row { display:grid; grid-template-columns:minmax(0,1fr) repeat(5,62px); align-items:center; min-height:52px; padding:6px 10px; border-radius:10px; }
+  .bat-row + .bat-row { margin-top:6px; }
+  .bat-row.head { min-height:28px; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; opacity:.6; padding-bottom:2px; }
+  .bat-row.striker { background:linear-gradient(90deg, rgba(34,211,238,.22), rgba(34,211,238,.03)); box-shadow:inset 4px 0 0 var(--accent,#22d3ee); }
+  .bat-name { font-size:23px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bat-name small { display:inline-block; margin-left:8px; padding:2px 7px; border-radius:6px; font-size:10px; letter-spacing:.08em; background:rgba(34,211,238,.25); vertical-align:middle; }
+  .bat-cell { text-align:center; font-weight:800; font-variant-numeric:tabular-nums; }
+  .bat-extra { display:flex; justify-content:space-between; align-items:center; margin:10px 4px 14px; padding:8px 12px; border-radius:10px; background:rgba(148,163,184,.1); font-size:15px; font-weight:700; opacity:.9; }
+  .bowler-box { padding:12px 14px; border-radius:14px; background:rgba(15,23,42,.62); border:1px solid rgba(255,255,255,.12); }
+  .bowler-title { font-size:13px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:var(--secondary,#f59e0b); margin-bottom:6px; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="bat-card overlay-panel" id="batCard">
+      <div class="bat-head">
+        <span class="bat-title">Batters</span>
+        <span class="bat-tags"><span class="bat-tag live" id="bat-status">LIVE</span><span class="bat-tag freehit hidden" id="bat-freehit">FREE HIT</span></span>
+      </div>
+      <div class="bat-row head"><span>Batter</span><span class="bat-cell">R</span><span class="bat-cell">B</span><span class="bat-cell">4s</span><span class="bat-cell">6s</span><span class="bat-cell">SR</span></div>
+      <div class="bat-row striker" id="bat-row-striker">
+        <span class="bat-name" id="bat-name-striker">—<small>ON STRIKE</small></span>
+        <span class="bat-cell" id="bat-r-striker">0</span><span class="bat-cell" id="bat-b-striker">0</span>
+        <span class="bat-cell" id="bat-4-striker">0</span><span class="bat-cell" id="bat-6-striker">0</span><span class="bat-cell" id="bat-sr-striker">0.00</span>
+      </div>
+      <div class="bat-row" id="bat-row-non">
+        <span class="bat-name" id="bat-name-non">—</span>
+        <span class="bat-cell" id="bat-r-non">0</span><span class="bat-cell" id="bat-b-non">0</span>
+        <span class="bat-cell" id="bat-4-non">0</span><span class="bat-cell" id="bat-6-non">0</span><span class="bat-cell" id="bat-sr-non">0.00</span>
+      </div>
+      <div class="bat-extra"><span id="bat-partnership">Partnership —</span><span id="bat-team-score">0/0 (0.0)</span></div>
+      <div class="bowler-box">
+        <div class="bowler-title">Bowling · <span id="bowler-name">—</span></div>
+        <div class="bat-row head"><span>Bowler</span><span class="bat-cell">O</span><span class="bat-cell">R</span><span class="bat-cell">W</span><span class="bat-cell">Econ</span><span class="bat-cell">Mdn</span></div>
+        <div class="bat-row" style="min-height:44px">
+          <span class="bat-name" style="font-size:20px" id="bowler-name-row">—</span>
+          <span class="bat-cell" id="bowler-overs">0.0</span><span class="bat-cell" id="bowler-runs">0</span>
+          <span class="bat-cell" id="bowler-wickets">0</span><span class="bat-cell" id="bowler-econ">0.00</span><span class="bat-cell" id="bowler-maidens">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var card = document.getElementById('batCard');
+  var matchId = OV.matchIdFromQuery();
+  var params = new URLSearchParams(location.search);
+  var onControl = OV.setupControl('batsman', root);
+
+  var pos = String(params.get('pos') || 'tl').toLowerCase();
+  if (['tr', 'bl', 'br'].indexOf(pos) !== -1) card.classList.add('pos-' + pos);
+  if (params.get('x') !== null) { card.style.left = (Number(params.get('x')) || 0) + 'px'; card.style.right = 'auto'; }
+  if (params.get('y') !== null) { card.style.top = (Number(params.get('y')) || 0) + 'px'; card.style.bottom = 'auto'; }
+
+  function setBatter(suffix, batter, isStriker) {
+    var data = batter || {};
+    var nameNode = document.getElementById('bat-name-' + suffix);
+    var name = data.name || '—';
+    var html = OV.safeText(name) + (isStriker ? '<small>ON STRIKE</small>' : '');
+    if (nameNode.innerHTML !== html) nameNode.innerHTML = html;
+    OV.updateText('bat-r-' + suffix, data.runs != null ? data.runs : 0);
+    OV.updateText('bat-b-' + suffix, data.ballsFaced != null ? data.ballsFaced : 0);
+    OV.updateText('bat-4-' + suffix, data.fours != null ? data.fours : 0);
+    OV.updateText('bat-6-' + suffix, data.sixes != null ? data.sixes : 0);
+    OV.updateText('bat-sr-' + suffix, data.strikeRate != null ? Number(data.strikeRate).toFixed(2) : '0.00');
+    document.getElementById('bat-row-' + suffix).classList.toggle('striker', !!isStriker);
+  }
+
+  function render(state) {
+    if (!state) return;
+    var innings = state.innings || {};
+    setBatter('striker', state.striker, true);
+    setBatter('non', state.nonStriker, false);
+    OV.updateText('bat-status', OV.statusLabel(state));
+    document.getElementById('bat-freehit').classList.toggle('hidden', !state.freeHit);
+
+    var active = innings.activePartnership;
+    OV.updateText('bat-partnership', active && active.runs != null
+      ? 'Partnership ' + active.runs + ' (' + active.balls + ' balls) · ' + (active.batter1 || '') + ' / ' + (active.batter2 || '')
+      : 'Partnership —');
+    OV.updateText('bat-team-score', (innings.runs || 0) + '/' + (innings.wickets || 0) + ' (' + (innings.overs || '0.0') + ')');
+
+    var bowler = state.bowler || {};
+    OV.updateText('bowler-name', bowler.name || '—');
+    OV.updateText('bowler-name-row', bowler.name || '—');
+    OV.updateText('bowler-overs', bowler.overs || '0.0');
+    OV.updateText('bowler-runs', bowler.runs != null ? bowler.runs : 0);
+    OV.updateText('bowler-wickets', bowler.wickets != null ? bowler.wickets : 0);
+    OV.updateText('bowler-econ', bowler.economy != null ? Number(bowler.economy).toFixed(2) : '0.00');
+    OV.updateText('bowler-maidens', bowler.maidens != null ? bowler.maidens : 0);
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: render,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: function () {}
+  });
+  OV.initialTheme();
+  OV.fetchState(matchId).then(function (state) { if (state) render(state); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Last Balls Overlay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; background:transparent !important; overflow:hidden; }
+  body { font-family:'Roboto','Segoe UI',Arial,sans-serif; color:#fff; }
+  #stage { position:fixed; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .obs-root { width:1920px; height:1080px; background:transparent; overflow:hidden; position:relative; }
+  .lb-panel { position:absolute; left:48px; bottom:232px; width:620px; padding:14px 18px 16px; border-radius:16px; }
+  .lb-panel.pos-tr { left:auto; right:48px; top:56px; bottom:auto; }
+  .lb-panel.pos-tl { left:48px; top:56px; bottom:auto; }
+  .lb-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .lb-title { font-size:13px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; color:var(--accent,#22d3ee); }
+  .lb-over { font-size:17px; font-weight:900; }
+  .lb-meta { display:flex; justify-content:space-between; font-size:13px; font-weight:700; opacity:.7; margin-bottom:10px; }
+  .lb-dots { display:flex; align-items:center; gap:10px; min-height:40px; flex-wrap:nowrap; }
+  .lb-dots .ball-dot { width:40px; height:40px; font-size:16px; flex:0 0 40px; }
+  .lb-empty { font-size:16px; font-weight:700; opacity:.65; }
+  #root.overlay-hidden { display:none !important; }
+</style>
+<script>
+  (function () {
+    function fit() {
+      var stage = document.getElementById('stage');
+      if (!stage) return;
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(' + Math.max(0, (window.innerWidth - 1920 * scale) / 2) + 'px,' +
+        Math.max(0, (window.innerHeight - 1080 * scale) / 2) + 'px) scale(' + scale + ')';
+    }
+    window.addEventListener('resize', fit);
+    document.addEventListener('DOMContentLoaded', fit);
+  })();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="root" class="obs-root">
+    <div class="lb-panel overlay-panel" id="lb-panel">
+      <div class="lb-head"><span class="lb-title">This over</span><span class="lb-over" id="lb-over">Over —</span></div>
+      <div class="lb-meta"><span id="lb-prev">Previous over —</span><span id="lb-sum">0 runs · 0 wickets</span></div>
+      <div class="lb-dots" id="lb-dots"><span class="lb-empty">Waiting for first ball</span></div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/overlays.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CricketCommon;
+  var OV = window.CricketOverlays;
+  var root = document.getElementById('root');
+  var matchId = OV.matchIdFromQuery();
+  var count = OV.queryInt('count', 6, 1, 12);
+  var onControl = OV.setupControl('lastballs', root);
+  var panel = document.getElementById('lb-panel');
+  var pos = String(new URLSearchParams(location.search).get('pos') || '').toLowerCase();
+  if (['tl', 'tr'].indexOf(pos) !== -1) panel.classList.add('pos-' + pos);
+
+  var lastKeys = [];
+
+  function labelList(state) {
+    var innings = (state && state.innings) || {};
+    var summary = Array.isArray(innings.overSummary) ? innings.overSummary : [];
+    var current = summary.length ? summary[summary.length - 1] : null;
+    var labels = current && Array.isArray(current.balls) ? current.balls.slice(-count) : null;
+    if (!labels || !labels.length) labels = (innings.lastBalls || []).slice(-count);
+    return labels || [];
+  }
+
+  function render(state) {
+    if (!state) return;
+    var innings = state.innings || {};
+    var summary = Array.isArray(innings.overSummary) ? innings.overSummary : [];
+    var current = summary.length ? summary[summary.length - 1] : null;
+    var previous = summary.length > 1 ? summary[summary.length - 2] : null;
+
+    OV.updateText('lb-over', current ? 'Over ' + current.over : 'Over —');
+    OV.updateText('lb-prev', previous ? 'Previous over ' + previous.over : 'Previous over —');
+    OV.updateText('lb-sum', current
+      ? (current.runs || 0) + ' runs · ' + (current.wickets || 0) + ' wicket' + (current.wickets === 1 ? '' : 's')
+      : '0 runs · 0 wickets');
+
+    var labels = labelList(state);
+    var sig = labels.join('|');
+    if (document.getElementById('lb-dots').dataset.sig === sig) return;
+    var grew = labels.length > lastKeys.length &&
+      labels.slice(0, lastKeys.length).join('|') === lastKeys.join('|');
+    lastKeys = labels.slice();
+    var node = document.getElementById('lb-dots');
+    node.dataset.sig = sig;
+    node.innerHTML = labels.length
+      ? OV.renderBallDots(state, { count: count, animate: grew })
+      : '<span class="lb-empty">Waiting for first ball</span>';
+  }
+
+  C.connectSocket({
+    matchId: function () { return matchId; },
+    onState: render,
+    onEvent: function () {},
+    onControl: onControl,
+    onTheme: function () {}
+  });
+  OV.initialTheme();
+  OV.fetchState(matchId).then(function (state) { if (state) render(state); });
+})();
+</script>
+</body>
+</html>
