@@ -3,69 +3,325 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cricket Live Score + OBS Overlay System</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Score Mantra — Live Cricket Score</title>
   <link rel="stylesheet" href="/css/app.css" />
-  <script src="/socket.io/socket.io.js"></script>
+  <script src="/api/server/socket.io/socket.io.js"></script>
   <script src="/js/common.js"></script>
+  <style>
+    :root {
+      --bg: #070914;
+      --panel: rgba(18, 22, 45, 0.78);
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #7c3aed;
+      --accent: #22d3ee;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(124, 58, 237, 0.28), transparent 32rem),
+        radial-gradient(circle at 88% 22%, rgba(34, 211, 238, 0.2), transparent 30rem),
+        radial-gradient(circle at 50% 100%, rgba(251, 191, 36, 0.1), transparent 34rem),
+        var(--bg);
+      font-family: 'Segoe UI', Inter, Roboto, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      background-image:
+        linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+    }
+
+    .orb {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.24;
+      pointer-events: none;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+
+    .orb.one { background: var(--primary); top: -140px; left: -100px; }
+    .orb.two { background: var(--accent); bottom: -170px; right: -90px; animation-delay: -6s; }
+
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(35px, 45px, 0) scale(1.16); }
+    }
+
+    .shell { position: relative; width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 40px; }
+
+    .hero-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 58px; }
+
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 900; font-size: 20px; letter-spacing: -0.03em; }
+
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 12px 30px rgba(124, 58, 237, 0.4);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    .brand-mark::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: inset -5px -5px 0 rgba(0,0,0,.18); }
+
+    .brand small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .nav-links a {
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 800;
+      padding: 10px 15px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.04); transition: .25s ease;
+    }
+
+    .nav-links a:hover { border-color: var(--accent); transform: translateY(-2px); background: rgba(34,211,238,.12); }
+
+    .nav-links a.primary { background: linear-gradient(135deg, var(--primary), #a855f7); border-color: transparent; box-shadow: 0 10px 24px rgba(124,58,237,.38); }
+
+    .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 46px; align-items: center; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 999px;
+      border: 1px solid rgba(52,211,153,.35); background: rgba(52,211,153,.1);
+      color: #a7f3d0; font-size: 11px; font-weight: 900; letter-spacing: 0.18em; text-transform: uppercase;
+    }
+
+    .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(52,211,153,.16); animation: blink 1.6s ease-in-out infinite; }
+
+    @keyframes blink { 50% { opacity: .35; transform: scale(.7); } }
+
+    h1 { margin: 20px 0 16px; font-size: clamp(42px, 6vw, 76px); line-height: 0.98; letter-spacing: -0.055em; }
+
+    h1 span { background: linear-gradient(100deg, #fff 12%, var(--accent) 52%, var(--primary) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    .lede { max-width: 520px; color: var(--muted); font-size: 17px; line-height: 1.7; margin: 0 0 28px; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .cta {
+      display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px;
+      text-decoration: none; font-weight: 900; font-size: 14px; transition: .25s ease;
+    }
+
+    .cta.main { color: #fff; background: linear-gradient(135deg, var(--primary), #a855f7); box-shadow: 0 16px 36px rgba(124,58,237,.42); }
+    .cta.ghost { color: var(--text); border: 1px solid var(--line); background: rgba(255,255,255,.05); }
+    .cta:hover { transform: translateY(-3px); }
+
+    .hero-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 38px; }
+    .hero-stats div span { display: block; font-size: 24px; font-weight: 900; }
+    .hero-stats div small { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+
+    .score-wrap { position: relative; }
+    .score-wrap::before {
+      content: ''; position: absolute; inset: -22px; border-radius: 36px;
+      background: linear-gradient(140deg, rgba(124,58,237,.28), rgba(34,211,238,.18));
+      filter: blur(30px); animation: pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes pulse { 50% { opacity: .55; transform: scale(1.03); } }
+
+    .scoreboard {
+      position: relative; overflow: hidden; border-radius: 28px; padding: 26px;
+      background: linear-gradient(160deg, rgba(24,28,56,.95), rgba(10,13,30,.94));
+      border: 1px solid var(--line); box-shadow: 0 30px 70px rgba(0,0,0,.5);
+      animation: rise .8s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+
+    .scoreboard::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.06), transparent);
+      animation: shine 7s ease-in-out infinite; pointer-events: none;
+    }
+
+    @keyframes shine { 45%, 100% { left: 130%; } }
+
+    .score-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .score-top span { color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+    .status-chip { padding: 6px 11px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; background: rgba(124,58,237,.18); color: #ddd6fe; border: 1px solid rgba(124,58,237,.4); }
+    .status-chip.live { background: rgba(52,211,153,.14); color: #a7f3d0; border-color: rgba(52,211,153,.42); }
+
+    .team-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .team-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .team-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); flex: 0 0 auto; }
+    .team-dot.b { background: var(--gold); box-shadow: 0 0 16px var(--gold); }
+    .team-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-score { font-size: 26px; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }
+    .team-score small { font-size: 13px; color: var(--muted); font-weight: 800; }
+
+    .score-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 22px 0 14px; }
+    .big-score { font-size: clamp(52px, 8vw, 82px); font-weight: 900; line-height: 1; letter-spacing: -0.07em; }
+    .big-score.flash { animation: scorePop .65s cubic-bezier(.2,.9,.2,1); }
+    @keyframes scorePop { 40% { transform: scale(1.09); color: var(--accent); text-shadow: 0 0 28px rgba(34,211,238,.7); } }
+    .score-meta { text-align: right; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .score-meta b { color: var(--text); }
+
+    .track { height: 7px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; }
+    .track i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width .6s ease; }
+
+    .balls { display: flex; gap: 8px; margin: 18px 0 6px; min-height: 38px; }
+    .ball {
+      width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 12px; font-weight: 900; background: rgba(255,255,255,.07); border: 1px solid var(--line);
+      animation: ballIn .4s cubic-bezier(.2,.9,.2,1) both;
+    }
+    .ball.boundary { background: rgba(251,191,36,.18); border-color: rgba(251,191,36,.55); color: var(--gold); }
+    .ball.wicket { background: rgba(251,113,133,.18); border-color: rgba(251,113,133,.55); color: var(--red); }
+    @keyframes ballIn { from { opacity: 0; transform: translateY(10px) scale(.6); } }
+
+    .pairing { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .pair { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+    .pair small { display: block; color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .pair b { display: block; margin-top: 5px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pair span { color: var(--muted); font-size: 12px; }
+
+    .panel {
+      margin-top: 46px; border-radius: 24px; padding: 22px 24px;
+      background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(18px);
+    }
+
+    .panel h2 { margin: 0 0 16px; font-size: 18px; letter-spacing: -0.02em; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .toolbar label { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+    .toolbar select { flex: 1 1 260px; min-width: 0; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--line); background: #12162d; color: var(--text); }
+    .toolbar button { padding: 11px 16px; border: 0; border-radius: 11px; cursor: pointer; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--primary), #a855f7); }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+    .tile { padding: 15px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.035); transition: .25s ease; }
+    .tile:hover { transform: translateY(-3px); border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.07); }
+    .tile b { display: block; font-size: 13px; }
+    .tile code { display: block; margin: 7px 0 10px; color: var(--muted); font-size: 10px; word-break: break-all; }
+    .tile button { border: 0; border-radius: 9px; padding: 7px 11px; cursor: pointer; font-size: 11px; font-weight: 900; background: rgba(255,255,255,.1); color: var(--text); }
+
+    .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 30px; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 34px; }
+      .hero-nav { margin-bottom: 36px; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: calc(100% - 24px); }
+      .brand span { font-size: 17px; }
+      .nav-links a { padding: 8px 11px; font-size: 12px; }
+      .grid { grid-template-columns: 1fr; }
+      .scoreboard { padding: 20px; }
+      .pairing { grid-template-columns: 1fr; }
+      .hero-stats { gap: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
 </head>
-<body class="dashboard">
-  <div class="container">
-    <header class="topbar">
-      <div class="brand"><span class="ball"></span><div>Cricket Live <small>OBS Overlay System</small></div></div>
-      <nav class="nav">
-        <a class="btn small" href="/scorer">Scorer</a>
-        <a class="btn small" href="/admin">Admin</a>
-        <a class="btn small" href="/api-docs.html">API Docs</a>
+<body>
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+
+  <div class="shell">
+    <header class="hero-nav">
+      <div class="brand"><div class="brand-mark"></div><div>Score Mantra<small>Live cricket engine</small></div></div>
+      <nav class="nav-links">
+        <a class="primary" href="/scorer">Open scorer</a>
+        <a href="/admin">Admin</a>
+        <a href="/api-docs.html">API Docs</a>
       </nav>
     </header>
 
-    <section class="card" style="margin-bottom:18px">
-      <div class="row" style="justify-content:space-between">
+    <main>
+      <section class="hero">
         <div>
-          <div class="stat-label">Current match</div>
-          <h1 id="matchTitle" style="margin:4px 0;font-size:28px">Loading...</h1>
-          <div class="muted" id="matchMeta"></div>
+          <div class="eyebrow"><i></i><span id="liveLabel">Live score feed</span></div>
+          <h1>Every ball.<br><span>On every screen.</span></h1>
+          <p class="lede">A fast scoring engine with broadcast-ready OBS overlays. Score from your phone, watch the score move here instantly, and stream it clean to YouTube.</p>
+          <div class="cta-row">
+            <a class="cta main" href="/scorer">Start scoring <span>&rarr;</span></a>
+            <a class="cta ghost" href="/overlay/scorebar">View score bar</a>
+          </div>
+          <div class="hero-stats">
+            <div><span>9</span><small>Overlay layouts</small></div>
+            <div><span id="oversStat">0</span><small>Overs configured</small></div>
+            <div><span>Live</span><small>Socket updates</small></div>
+          </div>
         </div>
-        <div class="row" style="gap:26px">
-          <div><div class="stat-label">Score</div><div class="stat-value" id="scoreValue">-</div></div>
-          <div><div class="stat-label">Overs</div><div class="stat-value" id="oversValue">-</div></div>
-          <div><div class="stat-label">Status</div><div><span class="badge" id="statusBadge">-</span></div></div>
-        </div>
-      </div>
-      <div class="row" style="margin-top:16px">
-        <label style="margin:0;flex:0 0 auto">Match</label>
-        <select id="matchSelect" style="max-width:420px"></select>
-        <button class="btn small" id="refreshBtn">Refresh</button>
-      </div>
-    </section>
 
-    <section class="card" style="margin-bottom:18px">
-      <h2>OBS Browser Source URLs</h2>
-      <p class="muted tiny">Use width 1920 and height 1080, enable transparent background, and append <span class="mono">?match=&lt;matchId&gt;</span>.</p>
-      <div class="grid cols-3" id="overlayLinks"></div>
-    </section>
+        <div class="score-wrap">
+          <div class="scoreboard">
+            <div class="score-top"><span>Match centre</span><span id="statusChip" class="status-chip">Loading</span></div>
 
-    <section class="grid cols-2">
-      <div class="card">
-        <h2>Quick actions</h2>
-        <div class="row">
-          <a class="btn primary" href="/scorer">Open scorer</a>
-          <a class="btn" href="/admin">Theme &amp; settings</a>
-          <a class="btn" href="/api-docs.html">REST + Socket API</a>
+            <div class="team-line">
+              <div class="team-id"><i class="team-dot"></i><span class="team-name" id="teamA">Team A</span></div>
+              <div class="team-score" id="teamAScore">-</div>
+            </div>
+            <div class="team-line">
+              <div class="team-id"><i class="team-dot b"></i><span class="team-name" id="teamB">Team B</span></div>
+              <div class="team-score" id="teamBScore">-</div>
+            </div>
+
+            <div class="score-hero">
+              <div class="big-score" id="bigScore">0/0</div>
+              <div class="score-meta"><div><b id="oversValue">0.0</b> overs</div><div id="matchTitle">Loading match...</div></div>
+            </div>
+
+            <div class="track"><i id="progressBar"></i></div>
+            <div class="balls" id="ballDots"></div>
+
+            <div class="pairing">
+              <div class="pair"><small>On strike</small><b id="striker">-</b><span id="strikerInfo">-</span></div>
+              <div class="pair"><small>Bowling</small><b id="bowler">-</b><span id="bowlerInfo">-</span></div>
+            </div>
+          </div>
         </div>
-        <h3 style="margin-top:20px">Match report</h3>
-        <div class="row">
-          <a class="btn small" id="pdfLink" href="#">PDF</a>
-          <a class="btn small" id="shareLink" href="#">Share SVG</a>
-          <a class="btn small" id="youtubeLink" href="#">YouTube text</a>
+      </section>
+
+      <section class="panel">
+        <h2>Choose a match</h2>
+        <div class="toolbar">
+          <label for="matchSelect">Live feed</label>
+          <select id="matchSelect"></select>
+          <button id="refreshBtn" type="button">Refresh</button>
         </div>
-      </div>
-      <div class="card">
+      </section>
+
+      <section class="panel">
+        <h2>OBS Browser Source URLs</h2>
+        <p style="color:var(--muted);font-size:13px;margin:-8px 0 0">Use width 1920, height 1080, transparent background. Append <code>?match=&lt;matchId&gt;</code>.</p>
+        <div class="grid" id="overlayLinks"></div>
+      </section>
+
+      <section class="panel" id="systemPanel">
         <h2>System status</h2>
-        <div id="systemStatus" class="muted">Checking...</div>
-      </div>
-    </section>
+        <div id="systemStatus" style="color:var(--muted);font-size:13px">Checking...</div>
+      </section>
+
+      <footer class="footer">
+        <span>Score Mantra · Live scoring and overlay system</span>
+        <span id="footerMeta">Socket connected</span>
+      </footer>
+    </main>
   </div>
 
   <script>
@@ -80,45 +336,86 @@
       ];
       let matchId = C.getMatchId();
       let socket = null;
+      let lastScore = '';
+
+      const $ = (id) => document.getElementById(id);
 
       function renderLinks() {
-        const container = document.getElementById('overlayLinks');
-        container.innerHTML = overlays.map(([slug, label]) => {
+        $('overlayLinks').innerHTML = overlays.map(([slug, label]) => {
           const url = `${location.origin}/overlay/${slug}?match=${encodeURIComponent(matchId)}`;
-          return `<div><div style="font-weight:700">${C.escapeHtml(label)}</div>
-            <div class="tiny mono muted" style="word-break:break-all">${C.escapeHtml(url)}</div>
-            <button class="btn small" data-copy="${C.escapeHtml(url)}">Copy</button></div>`;
+          return `<div class="tile"><b>${C.escapeHtml(label)}</b>
+            <code>${C.escapeHtml(url)}</code>
+            <button type="button" data-copy="${C.escapeHtml(url)}">Copy URL</button></div>`;
         }).join('');
-        container.querySelectorAll('[data-copy]').forEach((button) => {
+        $('overlayLinks').querySelectorAll('[data-copy]').forEach((button) => {
           button.addEventListener('click', async () => {
             await navigator.clipboard.writeText(button.dataset.copy);
             button.textContent = 'Copied';
-            setTimeout(() => (button.textContent = 'Copy'), 1200);
+            setTimeout(() => (button.textContent = 'Copy URL'), 1200);
           });
         });
-        document.getElementById('pdfLink').href = `/api/matches/${matchId}/report/pdf`;
-        document.getElementById('shareLink').href = `/api/matches/${matchId}/report/share.svg`;
-        document.getElementById('youtubeLink').href = `/api/matches/${matchId}/report/youtube`;
+      }
+
+      function ballClass(label) {
+        const text = String(label || '');
+        if (/w/i.test(text)) return 'wicket';
+        if (/4|6|four|six/i.test(text)) return 'boundary';
+        return '';
       }
 
       function renderState(state) {
-        if (!state) return;
-        document.getElementById('matchTitle').textContent = state.match.title;
-        document.getElementById('matchMeta').textContent =
-          `${state.match.teamA.name} vs ${state.match.teamB.name} - ${state.match.venue || 'Ground'} - ${state.match.overs} overs`;
-        document.getElementById('scoreValue').textContent = `${state.innings.runs}/${state.innings.wickets}`;
-        document.getElementById('oversValue').textContent = state.innings.overs;
-        const badge = document.getElementById('statusBadge');
-        badge.textContent = state.match.status.toUpperCase().replace('_', ' ');
-        badge.className = `badge ${state.match.status === 'live' ? 'live' : ''}`;
+        if (!state || !state.match) return;
+        const innings = state.innings || {};
+        const status = String(state.match.status || '').toLowerCase();
+        const score = `${innings.runs || 0}/${innings.wickets || 0}`;
+
+        $('matchTitle').textContent = state.match.title || 'Match';
+        $('statusChip').textContent = status.replace(/_/g, ' ') || 'unknown';
+        $('statusChip').classList.toggle('live', status === 'live');
+        $('liveLabel').textContent = status === 'live' ? 'Live score feed' : 'Score feed';
+        $('oversStat').textContent = state.match.overs || 0;
+
+        $('teamA').textContent = (state.match.teamA && state.match.teamA.name) || 'Team A';
+        $('teamB').textContent = (state.match.teamB && state.match.teamB.name) || 'Team B';
+        const battingId = state.battingTeam && state.battingTeam.id;
+        const scoreHtml = status === 'setup' ? '-' : `${score}<small> ${innings.overs || '0.0'} ov</small>`;
+        $('teamAScore').innerHTML = battingId === state.match.teamA.id ? scoreHtml : '-';
+        $('teamBScore').innerHTML = battingId === state.match.teamB.id ? scoreHtml : '-';
+        $('bigScore').textContent = status === 'setup' ? 'Yet to start' : score;
+        $('oversValue').textContent = innings.overs || '0.0';
+
+        if (score !== lastScore && lastScore) {
+          $('bigScore').classList.remove('flash');
+          void $('bigScore').offsetWidth;
+          $('bigScore').classList.add('flash');
+        }
+        lastScore = score;
+
+        const totalBalls = Math.max(1, Number(state.match.overs || 20) * 6);
+        $('progressBar').style.width = `${Math.min(100, ((innings.balls || 0) / totalBalls) * 100)}%`;
+
+        const balls = Array.isArray(innings.lastBalls) ? innings.lastBalls : [];
+        $('ballDots').innerHTML = balls.length
+          ? balls.map((label, index) => `<span class="ball ${ballClass(label)}" style="animation-delay:${index * 45}ms">${C.escapeHtml(label)}</span>`).join('')
+          : '<span style="color:var(--muted);font-size:13px">Ball-by-ball updates appear here</span>';
+
+        const batters = Array.isArray(state.batters) ? state.batters : [];
+        const striker = batters.find((b) => b.onStrike) || batters[0];
+        const bowler = (Array.isArray(state.bowlers) && state.bowlers[0]) || null;
+        $('striker').textContent = striker ? striker.name : '-';
+        $('strikerInfo').textContent = striker ? `${striker.runs || 0} runs · ${striker.balls || 0} balls` : '-';
+        $('bowler').textContent = bowler ? (bowler.name || '-') : '-';
+        $('bowlerInfo').textContent = bowler ? `${bowler.overs || 0} ov · ${bowler.runs || 0} runs` : '-';
+        $('footerMeta').textContent = socket && socket.connected ? 'Socket connected · live' : 'Socket connecting...';
       }
 
       async function loadMatches() {
-        const select = document.getElementById('matchSelect');
+        const select = $('matchSelect');
         const matches = await C.api('/matches');
         select.innerHTML = matches.map((m) =>
-          `<option value="${m.id}" ${m.id === matchId ? 'selected' : ''}>${C.escapeHtml(m.title)} - ${m.status}</option>`
+          `<option value="${m.id}" ${m.id === matchId ? 'selected' : ''}>${C.escapeHtml(m.title)} — ${C.escapeHtml(m.status)}</option>`
         ).join('');
+        select.dataset.previous = matchId;
         select.addEventListener('change', () => {
           matchId = select.value;
           C.setMatchId(matchId);
@@ -130,7 +427,6 @@
           select.dataset.previous = matchId;
           C.api(`/matches/${matchId}/state`).then(renderState).catch(() => {});
         });
-        select.dataset.previous = matchId;
       }
 
       async function init() {
@@ -139,24 +435,23 @@
         await loadMatches();
         C.api(`/matches/${matchId}/state`).then(renderState).catch(() => {});
         C.api('/config').then((cfg) => {
-          document.getElementById('systemStatus').innerHTML = `
+          $('systemStatus').innerHTML = `
             <div>API: <b>online</b></div>
             <div>Authentication: <b>${cfg.authEnabled ? 'enabled' : 'disabled'}</b></div>
             <div>Cricket API connector: <b>${cfg.integrations.cricketApi ? 'enabled' : 'off'}</b></div>
             <div>OBS WebSocket: <b>${cfg.integrations.obs ? 'enabled' : 'off'}</b></div>
             <div>YouTube title sync: <b>${cfg.integrations.youtube ? 'enabled' : 'off'}</b></div>`;
-        }).catch(() => {
-          document.getElementById('systemStatus').textContent = 'API offline';
-        });
+          $('systemPanel').style.display = 'none';
+        }).catch(() => { $('systemStatus').textContent = 'API offline'; });
         socket = C.connectSocket({
           matchId: () => matchId,
-          onState: renderState
+          onState: renderState,
+          onConnect: () => { $('footerMeta').textContent = 'Socket connected · live'; }
         });
       }
-      document.getElementById('refreshBtn').addEventListener('click', () => location.reload());
-      init().catch((error) => {
-        document.getElementById('matchTitle').textContent = error.message;
-      });
+
+      $('refreshBtn').addEventListener('click', () => location.reload());
+      init().catch((error) => { $('matchTitle').textContent = error.message; });
     })();
   </script>
 </body>

@@ -620,7 +620,7 @@
 
     <h2 id="sockets" class="section-title">Socket.IO events</h2>
     <div class="card">
-      <p>Connect with the client at <code class="mono">/socket.io/socket.io.js</code>. The shared helper <code class="mono">CricketCommon.connectSocket(handlers)</code> opens the connection, joins the overlay room, requests the theme and subscribes to a match.</p>
+      <p>Connect with the client at <code class="mono">/api/server/socket.io/socket.io.js</code>. The shared helper <code class="mono">CricketCommon.connectSocket(handlers)</code> opens the connection, joins the overlay room, requests the theme and subscribes to a match.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Direction</th><th>Event</th><th>Payload</th><th>Purpose</th></tr></thead>
@@ -676,7 +676,7 @@ http://localhost:3000/overlay/player/p_m01?id=p_m01&amp;match=demo_completed</pr
   </div>
 
   <div id="toastHost"></div>
-  <script src="/socket.io/socket.io.js"></script>
+  <script src="/api/server/socket.io/socket.io.js"></script>
   <script src="/js/common.js"></script>
   <script>
     (function () {

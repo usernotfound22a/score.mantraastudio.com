@@ -8,3 +8,6 @@ data/
 npm-debug.log*
 coverage/
 exports/
+
+.vercel
+.env*
