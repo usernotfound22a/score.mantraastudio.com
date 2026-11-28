@@ -48,9 +48,27 @@
         <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
         <div class="row" style="margin-top: 14px;">
           <button class="btn primary" type="submit">Sign in</button>
+          <button id="showSignupBtn" class="btn small" type="button">Create account</button>
         </div>
       </form>
       <p class="muted tiny" style="margin-top: 14px;">Seeded accounts: admin / admin123 &middot; scorer / scorer123</p>
+    </section>
+
+    <section id="signupScreen" class="card narrow hidden">
+      <h2>Create scorer account</h2>
+      <p class="muted tiny">New accounts can record balls but cannot change admin settings.</p>
+      <form id="signupForm">
+        <label for="signupUsername">Username</label>
+        <input id="signupUsername" autocomplete="username" required>
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required>
+        <label for="signupConfirm">Confirm password</label>
+        <input id="signupConfirm" type="password" autocomplete="new-password" minlength="6" required>
+        <div class="row" style="margin-top: 14px;">
+          <button class="btn primary" type="submit">Create account</button>
+          <button id="showLoginBtn" class="btn small" type="button">Back to sign in</button>
+        </div>
+      </form>
     </section>
 
     <section id="setupScreen" class="hidden">

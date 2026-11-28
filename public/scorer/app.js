@@ -68,9 +68,10 @@
 
   function showScreen(name) {
     $('loginScreen').classList.toggle('hidden', name !== 'login');
+    $('signupScreen').classList.toggle('hidden', name !== 'signup');
     $('setupScreen').classList.toggle('hidden', name !== 'setup');
     $('scoreScreen').classList.toggle('hidden', name !== 'score');
-    $('appHeader').classList.toggle('hidden', name === 'login');
+    $('appHeader').classList.toggle('hidden', name === 'login' || name === 'signup');
   }
 
   function showSheet(id) {
@@ -174,6 +175,9 @@
 
   function bindEvents() {
     $('loginForm').addEventListener('submit', onLogin);
+    $('signupForm').addEventListener('submit', onSignup);
+    $('showSignupBtn').addEventListener('click', () => showScreen('signup'));
+    $('showLoginBtn').addEventListener('click', () => showScreen('login'));
     $('loadMatchBtn').addEventListener('click', onLoadMatch);
     $('createForm').addEventListener('submit', onCreateMatch);
     $('startBtn').addEventListener('click', onStartMatch);
@@ -319,6 +323,36 @@
       await boot();
     } catch (error) {
       showToast(error.message || 'Sign in failed', true);
+    }
+  }
+
+  async function onSignup(event) {
+    event.preventDefault();
+    const username = $('signupUsername').value.trim();
+    const password = $('signupPassword').value;
+    const confirm = $('signupConfirm').value;
+    if (!username || !password) {
+      showToast('Username and password are required', true);
+      return;
+    }
+    if (password !== confirm) {
+      showToast('Passwords do not match', true);
+      return;
+    }
+    try {
+      const result = await C.api('/auth/signup', {
+        method: 'POST',
+        body: { username, password }
+      });
+      C.setToken(result.token);
+      state.token = result.token;
+      $('signupPassword').value = '';
+      $('signupConfirm').value = '';
+      showScreen('setup');
+      showToast(`Account created for ${result.user.username}`);
+      await boot();
+    } catch (error) {
+      showToast(error.message || 'Account creation failed', true);
     }
   }
 

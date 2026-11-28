@@ -146,3 +146,16 @@ test('run out on free hit can dismiss the non-striker', () => {
   assert.equal(result.state.striker.id, 'p_m04');
   assert.equal(result.state.nonStriker.id, 'p_m06');
 });
+
+test('new accounts can be created with scorer or admin roles', () => {
+  const username = `signup_${Date.now()}`;
+  const created = auth.createUser(username, 'secret123', 'scorer');
+  assert.equal(created.user.username, username);
+  assert.equal(created.user.role, 'scorer');
+  assert.ok(created.token);
+  assert.match(auth.createUser(username, 'secret123', 'scorer').error, /already exists/);
+  assert.match(auth.createUser('newuser', '123', 'scorer').error, /at least 6/);
+  assert.match(auth.createUser('bad user', 'secret123', 'scorer').error, /3-32 characters/);
+  const admin = auth.createUser(`admin_${Date.now()}`, 'secret123', 'admin');
+  assert.equal(admin.user.role, 'admin');
+});

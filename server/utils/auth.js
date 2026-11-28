@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const config = require('../config');
-const { get } = require('../db/database');
+const { get, run, uuid, now } = require('../db/database');
 
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -37,6 +37,33 @@ function login(username, password) {
   };
 }
 
+function createUser(username, password, role = 'scorer') {
+  const clean = String(username || '').trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_.-]{2,31}$/.test(clean)) {
+    return { error: 'Username must be 3-32 characters and start with a letter' };
+  }
+  if (typeof password !== 'string' || password.length < 6) {
+    return { error: 'Password must be at least 6 characters' };
+  }
+  if (!['admin', 'scorer'].includes(role)) return { error: 'Invalid role' };
+  if (get('SELECT id FROM users WHERE username = ?', clean)) {
+    return { error: 'Username already exists' };
+  }
+  const id = uuid();
+  run(
+    'INSERT INTO users (id, username, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
+    id,
+    clean,
+    bcrypt.hashSync(password, 10),
+    role,
+    now()
+  );
+  return {
+    token: sign({ id, username: clean, role, exp: Date.now() + 7 * 24 * 3600 * 1000 }),
+    user: { id, username: clean, role }
+  };
+}
+
 function readToken(req) {
   const header = req.headers.authorization || '';
   if (header.startsWith('Bearer ')) return header.slice(7);
@@ -66,4 +93,4 @@ function optionalUser(req) {
   return verify(readToken(req));
 }
 
-module.exports = { login, verify, sign, requireAuth, optionalUser, readToken };
+module.exports = { login, createUser, verify, sign, requireAuth, optionalUser, readToken };

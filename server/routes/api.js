@@ -51,7 +51,24 @@ router.post('/auth/login', wrap((req, res) => {
   return res.json(result);
 }));
 
+router.post('/auth/signup', wrap((req, res) => {
+  const result = auth.createUser(req.body.username, req.body.password, 'scorer');
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.cookie('cricket_token', result.token, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+  return res.status(201).json(result);
+}));
+
 router.get('/auth/me', (req, res) => res.json({ user: auth.optionalUser(req) }));
+
+router.get('/users', adminAuth, (_req, res) =>
+  res.json(all('SELECT id, username, role, created_at FROM users ORDER BY username'))
+);
+
+router.post('/users', adminAuth, wrap((req, res) => {
+  const result = auth.createUser(req.body.username, req.body.password, req.body.role || 'scorer');
+  if (result.error) return res.status(400).json({ error: result.error });
+  return res.status(201).json(result.user);
+}));
 
 router.get('/teams', (_req, res) =>
   res.json(all('SELECT * FROM teams ORDER BY name'))
