@@ -186,6 +186,17 @@
     localStorage.setItem('cricket_admin_tab', name);
   }
 
+  function applyDeepLink() {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    if (tab) openTab(tab);
+    const focusId = params.get('focus');
+    if (focusId) {
+      const target = document.getElementById(focusId);
+      if (target) window.setTimeout(() => target.focus(), 50);
+    }
+  }
+
   async function loadTeams() {
     const rows = await request('/teams');
     if (!rows) return;
@@ -669,6 +680,7 @@
         showApp();
         toast('Signed in as ' + (result.user && result.user.username));
         await loadAll();
+        applyDeepLink();
         connect();
       } catch (error) {
         toast(error.message || 'Sign in failed', true);
@@ -1010,6 +1022,7 @@
     if (state.user || (state.config && state.config.authEnabled === false)) {
       showApp();
       await loadAll();
+      applyDeepLink();
       connect();
     } else {
       showLogin();

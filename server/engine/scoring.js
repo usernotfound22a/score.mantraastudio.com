@@ -68,7 +68,7 @@ function insertSquad(matchId, teamId, ids, captainId) {
       teamId,
       playerId,
       index < 11 ? 1 : 0,
-      captainId ? playerId === captainId : index === 0 ? 1 : 0
+      captainId ? (playerId === captainId ? 1 : 0) : index === 0 ? 1 : 0
     );
   }
 }

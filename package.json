@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "seed": "node server/db/seed.js",
+    "seed:test": "node server/db/seed-test-teams.js",
     "backup": "node server/utils/backup-cli.js",
     "test": "node --test tests/*.test.js"
   },
