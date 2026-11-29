@@ -179,6 +179,11 @@
     $('showSignupBtn').addEventListener('click', () => showScreen('signup'));
     $('showLoginBtn').addEventListener('click', () => showScreen('login'));
     $('loadMatchBtn').addEventListener('click', onLoadMatch);
+    $('backToSetupBtn').addEventListener('click', () => {
+      $('startPanel').classList.add('hidden');
+      showScreen('setup');
+      refreshCatalog().catch(() => {});
+    });
     $('createForm').addEventListener('submit', onCreateMatch);
     $('startBtn').addEventListener('click', onStartMatch);
 
