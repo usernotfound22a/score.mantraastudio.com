@@ -1,0 +1,9 @@
+﻿User-agent: *
+Allow: /
+Allow: /scorer
+Allow: /api-docs.html
+Disallow: /admin
+Disallow: /api/
+Disallow: /overlay/
+
+Sitemap: https://score.mantraastudio.com/sitemap.xml
