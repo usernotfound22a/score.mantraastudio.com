@@ -402,6 +402,44 @@ function isInningsComplete(match, inning) {
 }
 
 function handleCompletion(match, state, events) {
+  const target = match.revised_target || match.target || 0;
+
+  // The chase ends the moment the target is reached, even mid-over.
+  if (target && state.runs >= target) {
+    if (match.phase === 'second') {
+      const wicketsLeft = 10 - state.wickets;
+      const chasingTeam = get('SELECT name FROM teams WHERE id = ?', state.batting_team_id).name;
+      const resultText = `${chasingTeam} won by ${wicketsLeft} wicket${wicketsLeft === 1 ? '' : 's'}`;
+      run('UPDATE innings SET completed = 1 WHERE id = ?', state.id);
+      if (isInningsComplete(match, state)) {
+        events.push({ type: 'innings_complete', label: 'Innings complete', overLabel: rules.overLabel(state.balls) });
+      }
+      run(
+        `UPDATE matches SET status = 'complete', phase = 'complete', result_text = ?, ended_at = ? WHERE id = ?`,
+        resultText,
+        now(),
+        match.id
+      );
+      events.push({ type: 'result', label: resultText });
+      return { matchComplete: true, resultText };
+    }
+    if (match.phase === 'super' && state.innings_no === 4) {
+      const resultText = `${get('SELECT name FROM teams WHERE id = ?', state.batting_team_id).name} won the Super Over`;
+      run('UPDATE innings SET completed = 1 WHERE id = ?', state.id);
+      if (isInningsComplete(match, state)) {
+        events.push({ type: 'innings_complete', label: 'Innings complete', overLabel: rules.overLabel(state.balls) });
+      }
+      run(
+        `UPDATE matches SET status = 'complete', phase = 'complete', result_text = ?, ended_at = ? WHERE id = ?`,
+        resultText,
+        now(),
+        match.id
+      );
+      events.push({ type: 'result', label: resultText });
+      return { matchComplete: true, resultText };
+    }
+  }
+
   if (!isInningsComplete(match, state)) return {};
   run('UPDATE innings SET completed = 1 WHERE id = ?', state.id);
   events.push({ type: 'innings_complete', label: 'Innings complete', overLabel: rules.overLabel(state.balls) });

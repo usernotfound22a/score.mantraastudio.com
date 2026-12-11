@@ -658,7 +658,8 @@
       applyDarkMode();
     });
 
-    $('logoutBtn').addEventListener('click', () => {
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await C.api('/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
       C.setToken('');
       state.user = null;
       if (state.socket) {

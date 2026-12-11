@@ -316,8 +316,10 @@ router.get('/players/:id/profile', wrap((req, res) => {
 
 router.get('/leaderboard/:type', wrap((req, res) => {
   const allowed = ['batsmen', 'bowlers', 'mvp'];
-  const type = allowed.includes(req.params.type) ? req.params.type : 'batsmen';
-  return res.json(getLeaderboard(type, Number(req.query.limit) || 10));
+  if (!allowed.includes(req.params.type)) {
+    return res.status(400).json({ error: `Invalid leaderboard type. Use: ${allowed.join(', ')}` });
+  }
+  return res.json(getLeaderboard(req.params.type, Number(req.query.limit) || 10));
 }));
 
 router.get('/points/:seriesId', wrap((req, res) => {

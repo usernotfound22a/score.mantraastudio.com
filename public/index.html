@@ -969,8 +969,8 @@
         $('liveLabel').textContent = status === 'live' ? 'Live score feed' : 'Score feed';
         $('teamA').textContent = (state.match.teamA && state.match.teamA.name) || 'Team A';
         $('teamB').textContent = (state.match.teamB && state.match.teamB.name) || 'Team B';
-        $('teamAScore').innerHTML = battingId === state.match.teamA.id ? scoreHtml : '-';
-        $('teamBScore').innerHTML = battingId === state.match.teamB.id ? scoreHtml : '-';
+        $('teamAScore').innerHTML = state.match.teamA && battingId === state.match.teamA.id ? scoreHtml : '-';
+        $('teamBScore').innerHTML = state.match.teamB && battingId === state.match.teamB.id ? scoreHtml : '-';
         $('bigScore').textContent = status === 'setup' ? '-' : score;
         $('oversValue').textContent = overs;
         $('crrValue').textContent = Number(innings.runRate || 0).toFixed(2);

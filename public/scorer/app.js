@@ -135,15 +135,16 @@
   function battingTeamId(matchState) {
     const innings = matchState.innings || {};
     if (innings.battingTeam && innings.battingTeam.id) return innings.battingTeam.id;
-    return matchState.match.battingFirstId || matchState.match.teamA.id;
+    return matchState.match.battingFirstId || (matchState.match.teamA && matchState.match.teamA.id) || null;
   }
 
   function bowlingTeamId(matchState) {
     const innings = matchState.innings || {};
     if (innings.bowlingTeam && innings.bowlingTeam.id) return innings.bowlingTeam.id;
-    return battingTeamId(matchState) === matchState.match.teamA.id
-      ? matchState.match.teamB.id
-      : matchState.match.teamA.id;
+    const aId = matchState.match.teamA && matchState.match.teamA.id;
+    const bId = matchState.match.teamB && matchState.match.teamB.id;
+    if (!aId || !bId) return null;
+    return battingTeamId(matchState) === aId ? bId : aId;
   }
 
   function findTeam(matchState, teamId) {
@@ -240,6 +241,18 @@
     $('refreshBtn').addEventListener('click', refreshNow);
     $('langSelect').addEventListener('change', changeLanguage);
     $('themeToggle').addEventListener('click', toggleTheme);
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await C.api('/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
+      C.setToken('');
+      state.token = '';
+      state.current = null;
+      if (state.socket) {
+        state.socket.disconnect();
+        state.socket = null;
+      }
+      showScreen('login');
+      showToast('Signed out');
+    });
 
     window.addEventListener('online', () => {
       refreshConnectionBadge();
@@ -323,8 +336,27 @@
       C.setToken(result.token);
       state.token = result.token;
       $('loginPassword').value = '';
+      if (state.socket) {
+        state.socket.disconnect();
+        state.socket = null;
+      }
+      state.socket = C.connectSocket({
+        matchId: () => state.matchId,
+        onConnect: () => {
+          state.connected = true;
+          refreshConnectionBadge();
+          flushQueue();
+        },
+        onState: handleSocketState,
+        onEvent: (payload) => {
+          const label = payload && (payload.label || payload.text || payload.type);
+          if (label && /four|six|wicket/i.test(String(label))) showToast(label);
+        },
+        onControl: () => {},
+        onTheme: () => applyLocalTheme()
+      });
       showScreen('setup');
-      showToast(`Signed in as ${result.user && result.user.username ? result.user.username : 'scorer'}`);
+      showToast(`Signed in as ${(result.user && result.user.username) || 'scorer'}`);
       await boot();
     } catch (error) {
       showToast(error.message || 'Sign in failed', true);
