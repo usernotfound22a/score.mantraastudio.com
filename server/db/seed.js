@@ -43,10 +43,10 @@ const SQUADS = {
 };
 
 const DEFAULT_THEME = {
-  primary: '#7c3aed',
+  primary: '#12a150',
   secondary: '#f59e0b',
-  accent: '#22d3ee',
-  background: '#0b1020',
+  accent: '#38bdf8',
+  background: '#06150e',
   text: '#ffffff',
   font: 'Roboto',
   teamLogos: { team_mumbai: '', team_kathmandu: '' },

@@ -63,18 +63,89 @@
     else localStorage.removeItem('cricket_token');
   }
 
+  const WRITE_QUEUE_KEY = 'cricket_offline_writes';
+
+  function loadWriteQueue() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(WRITE_QUEUE_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveWriteQueue(writes) {
+    localStorage.setItem(WRITE_QUEUE_KEY, JSON.stringify(Array.isArray(writes) ? writes : []));
+  }
+
+  function queueableWrite(path, method) {
+    const verb = String(method || 'GET').toUpperCase();
+    if (!['POST', 'PUT', 'DELETE', 'PATCH'].includes(verb)) return false;
+    if (/^\/auth\//.test(path)) return false;
+    if (/^\/(integrations|admin)\//.test(path)) return false;
+    if (/^\/points\//.test(path)) return false;
+    if (/^\/matches\/[^/]+\//.test(path)) return false;
+    return /^\/(matches|teams|players|series|users)(\/|$)/.test(path);
+  }
+
+  function queueWrite(path, method, headers, body) {
+    const writes = loadWriteQueue();
+    writes.push({ path, method, headers, body, queuedAt: new Date().toISOString() });
+    saveWriteQueue(writes);
+  }
+
+  async function replayWriteQueue() {
+    if (!navigator.onLine) return;
+    const writes = loadWriteQueue();
+    let changed = false;
+    while (writes.length) {
+      const item = writes[0];
+      try {
+        const response = await fetch(`/api${item.path}`, {
+          method: item.method,
+          headers: item.headers || {},
+          body: item.body || undefined
+        });
+        if (response.status === 401) break;
+        writes.shift();
+        changed = true;
+      } catch {
+        break;
+      }
+    }
+    if (changed) saveWriteQueue(writes);
+  }
+
   async function api(path, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
     const headers = { ...(options.headers || {}) };
     if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`/api${path}`, {
-      ...options,
-      headers,
-      body: options.body && typeof options.body !== 'string' && !(options.body instanceof FormData)
-        ? JSON.stringify(options.body)
-        : options.body
-    });
+
+    let body = options.body;
+    const canQueue = queueableWrite(path, method);
+    if (canQueue && path === '/matches' && body && typeof body === 'object' && !(body instanceof FormData)) {
+      body.id = body.id || `offline_${Date.now()}`;
+    }
+    const serializedBody = body && typeof body !== 'string' && !(body instanceof FormData)
+      ? JSON.stringify(body)
+      : body;
+
+    let response;
+    try {
+      response = await fetch(`/api${path}`, { ...options, method, headers, body: serializedBody });
+    } catch (error) {
+      if (canQueue) {
+        queueWrite(path, method, headers, serializedBody || null);
+        const result = { queued: true, offline: true };
+        if (path === '/matches' && serializedBody) {
+          try { result.id = JSON.parse(serializedBody).id; } catch {}
+        }
+        return result;
+      }
+      throw error;
+    }
     const text = await response.text();
     let data = null;
     try {
@@ -172,6 +243,30 @@
       .replace(/'/g, '&#39;');
   }
 
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    document.querySelectorAll('[data-install-app]').forEach((el) => { el.hidden = false; });
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    document.querySelectorAll('[data-install-app]').forEach((el) => { el.hidden = true; });
+  });
+
+  async function promptInstall() {
+    if (!installPrompt) return 'unavailable';
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    installPrompt = null;
+    document.querySelectorAll('[data-install-app]').forEach((el) => { el.hidden = true; });
+    return choice && choice.outcome === 'accepted' ? 'accepted' : 'dismissed';
+  }
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
   function fmt(num) {
     return Number(num || 0).toLocaleString('en-US');
   }
@@ -189,6 +284,8 @@
     escapeHtml,
     translate,
     setLanguage,
+    promptInstall,
+    isStandalone,
     get language() {
       return language;
     },
@@ -196,4 +293,11 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => setLanguage(language));
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+  window.addEventListener('online', () => replayWriteQueue());
+  if (navigator.onLine) window.setTimeout(() => replayWriteQueue(), 1500);
 })();

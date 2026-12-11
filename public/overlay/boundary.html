@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.png" type="image/png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#12a150" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Boundary Popup Overlay</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/css/app.css">
@@ -14,11 +19,11 @@
   .bd-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .bd-rays {
     position:absolute; width:980px; height:980px; border-radius:50%; opacity:.22;
-    background:repeating-conic-gradient(from 0deg, var(--bd,#7c3aed) 0deg 7deg, transparent 7deg 22deg);
+    background:repeating-conic-gradient(from 0deg, var(--bd,#12a150) 0deg 7deg, transparent 7deg 22deg);
     animation:bd-spin 14s linear infinite; pointer-events:none;
   }
   .bd-card {
-    --bd:#7c3aed;
+    --bd:#12a150;
     position:relative; min-width:880px; padding:58px 90px 52px; text-align:center;
     border-radius:36px; background:linear-gradient(140deg,rgba(9,13,30,.92),rgba(21,24,54,.88));
     border:3px solid var(--bd); box-shadow:0 0 90px rgba(0,0,0,.7), inset 0 0 80px rgba(255,255,255,.04);
@@ -27,7 +32,7 @@
   .bd-card.enter { animation:bd-enter .62s cubic-bezier(.18,.9,.25,1.25) forwards; }
   .bd-card.leaving { animation:bd-leave .42s ease-in forwards; }
   .bd-card.type-four { --bd:#3b82f6; }
-  .bd-card.type-six { --bd:#7c3aed; }
+  .bd-card.type-six { --bd:#12a150; }
   .bd-card.type-wicket { --bd:#ef4444; }
   .bd-card.type-milestone,.bd-card.type-team_milestone { --bd:#f59e0b; }
   .bd-card.type-free_hit { --bd:#fbbf24; }

@@ -519,10 +519,10 @@
 
   function fillThemeForm() {
     const theme = state.theme || {};
-    $('themePrimary').value = defaultColor(theme.primary, '#7c3aed');
+    $('themePrimary').value = defaultColor(theme.primary, '#12a150');
     $('themeSecondary').value = defaultColor(theme.secondary, '#f59e0b');
-    $('themeAccent').value = defaultColor(theme.accent, '#22d3ee');
-    $('themeBackground').value = defaultColor(theme.background, '#0b1020');
+    $('themeAccent').value = defaultColor(theme.accent, '#38bdf8');
+    $('themeBackground').value = defaultColor(theme.background, '#06150e');
     $('themeText').value = defaultColor(theme.text, '#ffffff');
     $('themeFont').value = ['Roboto', 'Poppins', 'Noto Sans Devanagari'].includes(theme.font) ? theme.font : 'Roboto';
     $('themeSponsorLogo').value = theme.sponsorLogo || '';
@@ -739,10 +739,10 @@
       };
       const result = await request('/matches', { method: 'POST', body: payload });
       if (!result) return;
-      toast('Match created: ' + (result.id || ''));
+      toast(result.queued ? 'Match saved offline - will sync' : 'Match created: ' + (result.id || ''));
       $('cmTitle').value = '';
       await loadMatches();
-      if (result.id) selectMatch(result.id);
+      if (result.id && !result.queued) selectMatch(result.id);
     });
 
     $('matchesBody').addEventListener('click', async (event) => {

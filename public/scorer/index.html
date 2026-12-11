@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,8 +6,11 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="alternate icon" href="/favicon.png" type="image/png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#4f46e5" />
-  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <meta name="theme-color" content="#12a150" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Score Mantra" />
   <title>Live Cricket Scorer | Ball-by-Ball Scoring App - Score Mantra</title>
   <meta name="description" content="Score cricket matches ball by ball with Score Mantra. Fast live cricket scoring app for clubs and leagues with runs, wickets, extras, overs, and real-time scorecards." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -17,11 +20,11 @@
   <meta property="og:title" content="Live Cricket Scorer | Ball-by-Ball Scoring App - Score Mantra" />
   <meta property="og:description" content="Fast, professional ball-by-ball cricket scoring with real-time scorecards and broadcast overlays." />
   <meta property="og:url" content="https://score.mantraastudio.com/scorer" />
-  <meta property="og:image" content="https://score.mantraastudio.com/og-image.svg" />
+  <meta property="og:image" content="https://score.mantraastudio.com/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Live Cricket Scorer - Score Mantra" />
   <meta name="twitter:description" content="Ball-by-ball cricket scoring app with live scorecards." />
-  <meta name="twitter:image" content="https://score.mantraastudio.com/og-image.svg" />
+  <meta name="twitter:image" content="https://score.mantraastudio.com/og-image.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/app.css">
   <style>
@@ -43,7 +46,7 @@
   <main class="scorer-root">
     <header id="appHeader" class="topbar hidden">
       <div class="brand">
-        <span class="ball"></span>
+        <img class="ball" src="/assets/logo.png" alt="Score Mantra" style="object-fit:cover;border-radius:8px;">
         <div>Scorer<small id="headerSub">Cricket live scoring</small></div>
       </div>
       <div class="row" style="flex: 0 1 auto; max-width: 220px;">
@@ -53,6 +56,7 @@
           <option value="ne">à¤¨à¥‡à¤ªà¤¾à¤²à¥€</option>
         </select>
         <button id="themeToggle" class="btn small" type="button">Dark</button>
+        <button class="btn small" data-install-app type="button" hidden>Install</button>
       </div>
     </header>
 

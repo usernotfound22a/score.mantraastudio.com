@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,8 +6,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="alternate icon" href="/favicon.png" type="image/png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#4f46e5" />
-  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <meta name="theme-color" content="#12a150" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <title>Score Mantra | Best Live Cricket Scoring Software & Online Scorecard</title>
   <meta name="description" content="Score Mantra is the best live cricket scoring software for clubs, leagues, and live streams. Score ball by ball, publish live cricket scorecards, manage tournaments, and power OBS overlays in real time." />
   <meta name="keywords" content="best cricket scoring software, live cricket scorecard, online cricket scoring, cricket score app, ball by ball scoring, cricket scoreboard software, cricket tournament management, OBS cricket overlay, live cricket score, cricket scoring app for clubs" />
@@ -26,7 +26,7 @@
   <meta property="og:title" content="Score Mantra | Best Live Cricket Scoring Software & Online Scorecard" />
   <meta property="og:description" content="Score ball by ball, share live cricket scorecards, manage tournaments, and broadcast professional OBS overlays. Built for clubs, leagues, and streamers." />
   <meta property="og:url" content="https://score.mantraastudio.com/" />
-  <meta property="og:image" content="https://score.mantraastudio.com/og-image.svg" />
+  <meta property="og:image" content="https://score.mantraastudio.com/og-image.png" />
   <meta property="og:image:type" content="image/svg+xml" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -34,7 +34,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Score Mantra | Best Live Cricket Scoring Software" />
   <meta name="twitter:description" content="Live ball-by-ball cricket scoring, instant scorecards, tournament management, and broadcast-ready overlays." />
-  <meta name="twitter:image" content="https://score.mantraastudio.com/og-image.svg" />
+  <meta name="twitter:image" content="https://score.mantraastudio.com/og-image.png" />
   <meta name="twitter:image:alt" content="Score Mantra live cricket scorecard and scoring software" />
   <script type="application/ld+json">
     {
@@ -66,7 +66,7 @@
           "applicationSubCategory": "Cricket Scoring Software",
           "operatingSystem": "Web, Android, iOS, Windows, macOS",
           "url": "https://score.mantraastudio.com/",
-          "image": "https://score.mantraastudio.com/og-image.svg",
+          "image": "https://score.mantraastudio.com/og-image.png",
           "description": "Professional live cricket scoring software with ball-by-ball scorecards, tournament management, player stats, PDF reports, and OBS browser-source overlays.",
           "featureList": [
             "Ball-by-ball live cricket scoring",
@@ -132,16 +132,23 @@
   <script src="/js/common.js"></script>
   <style>
     :root {
-      --ink: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
+      --ink: #0b1b12;
+      --muted: #5b6b61;
+      --line: #e4eae6;
       --paper: #ffffff;
-      --bg: #f6f7fb;
-      --brand: #4f46e5;
-      --brand-dark: #3730a3;
-      --live: #dc2626;
-      --good: #059669;
-      --amber: #d97706;
+      --bg: #f6f9f7;
+      --brand: #12a150;
+      --brand-dark: #0b8440;
+      --brand-soft: #e8f8ef;
+      --brand-ink: #0a6b36;
+      --live: #e5484d;
+      --good: #12a150;
+      --amber: #f59e0b;
+      --violet: #7c3aed;
+      --shadow-sm: 0 1px 2px rgba(11, 27, 18, .05);
+      --shadow-md: 0 10px 30px rgba(11, 27, 18, .07);
+      --shadow-lg: 0 24px 60px rgba(11, 27, 18, .12);
+      --radius: 16px;
     }
 
     * { box-sizing: border-box; }
@@ -150,7 +157,7 @@
       margin: 0;
       color: var(--ink);
       background: var(--bg);
-      font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
       font-size: 15px;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
@@ -158,17 +165,18 @@
 
     a { color: inherit; }
 
+    /* ---------- Topbar ---------- */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.95);
+      z-index: 40;
+      background: rgba(255, 255, 255, .92);
       border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
     }
 
     .topbar-inner {
-      width: min(1120px, calc(100% - 32px));
+      width: min(1160px, calc(100% - 32px));
       height: 68px;
       margin: 0 auto;
       display: flex;
@@ -177,71 +185,124 @@
       gap: 20px;
     }
 
-    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 18px; }
-    .logo-img { width: 38px; height: 38px; border-radius: 9px; object-fit: contain; background: #fff; flex: 0 0 auto; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 18px; text-decoration: none; }
+    .logo-img { width: 38px; height: 38px; border-radius: 10px; object-fit: contain; background: #fff; flex: 0 0 auto; box-shadow: var(--shadow-sm); }
     .logo small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 
-    .nav { display: flex; align-items: center; gap: 20px; font-size: 14px; font-weight: 600; color: #475569; }
-    .nav a { text-decoration: none; }
+    .nav { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 600; color: #41544a; }
+    .nav a { text-decoration: none; transition: color .15s ease; }
     .nav a:hover { color: var(--brand); }
-    .nav .btn-link { padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
-    .nav .btn-link.solid { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .nav .btn-link { padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow-sm); }
+    .nav .btn-link:hover { border-color: #bfe6cf; color: var(--ink); }
+    .nav .btn-link.solid {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+      box-shadow: 0 6px 16px rgba(18, 161, 80, .28);
+    }
+    .nav .btn-link.solid:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+    .nav-toggle { display: none; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; font-size: 16px; cursor: pointer; line-height: 1; }
 
-    .wrap { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    .wrap { width: min(1160px, calc(100% - 32px)); margin: 0 auto; }
 
-    .hero { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 52px; align-items: end; padding: 72px 0 40px; position: relative; }
-    .hero::before { content: ""; position: absolute; inset: -40px -20px auto auto; width: 420px; height: 420px; background: radial-gradient(circle at 30% 30%, rgba(79,70,229,.18), rgba(79,70,229,0) 68%); pointer-events: none; z-index: 0; }
+    /* ---------- Hero ---------- */
+    .hero {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 52px;
+      align-items: center;
+      padding: 68px 0 48px;
+      position: relative;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -60px -30px auto auto;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle at 35% 35%, rgba(18, 161, 80, .16), rgba(18, 161, 80, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
     .hero > * { position: relative; z-index: 1; }
 
-    .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-dark); background: #eef2ff; padding: 6px 10px; border-radius: 999px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--brand-ink); background: var(--brand-soft);
+      padding: 7px 12px; border-radius: 999px; border: 1px solid #cdeeda;
+    }
     .tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
     .tag.live i { animation: blink 1.8s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .25; } }
 
-    h1 { margin: 18px 0 16px; font-size: clamp(40px, 5vw, 62px); line-height: 1.03; letter-spacing: -0.05em; font-weight: 800; max-width: 760px; }
-    h1 span { color: var(--brand); background: linear-gradient(135deg, #4f46e5, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .lede { margin: 0 0 28px; max-width: 560px; color: #475569; font-size: 18px; line-height: 1.75; }
+    h1 {
+      margin: 18px 0 16px;
+      font-size: clamp(38px, 4.8vw, 60px);
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+      font-weight: 850;
+      max-width: 720px;
+    }
+    h1 span {
+      color: var(--brand);
+      background: linear-gradient(120deg, #12a150, #0ea5e9 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lede { margin: 0 0 26px; max-width: 560px; color: #41544a; font-size: 18px; line-height: 1.75; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 11px 17px; border-radius: 10px; border: 1px solid var(--line);
+      padding: 12px 20px; border-radius: 11px; border: 1px solid var(--line);
       background: #fff; color: var(--ink); font-weight: 700; font-size: 14px;
       text-decoration: none; cursor: pointer; transition: .18s ease;
+      box-shadow: var(--shadow-sm);
     }
-    .btn:hover { border-color: #c7d2fe; transform: translateY(-1px); }
-    .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-    .btn.primary:hover { background: var(--brand-dark); }
-    .btn.small { padding: 8px 12px; font-size: 12px; }
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn.primary {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+      box-shadow: 0 8px 20px rgba(18, 161, 80, .3);
+    }
+    .btn.primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+    .btn.soft { background: var(--brand-soft); border-color: #cdeeda; color: var(--brand-ink); }
+    .btn.small { padding: 8px 13px; font-size: 12px; border-radius: 9px; }
+
+    .proof-strip { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0 0 20px; padding: 0; list-style: none; color: #41544a; font-size: 13px; font-weight: 600; }
+    .proof-strip li { display: inline-flex; align-items: center; gap: 8px; }
+    .proof-strip li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #12a150; box-shadow: 0 0 0 4px rgba(18, 161, 80, .14); }
 
     .trust { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 620px; }
     .trust b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
-    .proof-strip { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0 0 8px; padding: 0; list-style: none; color: #475569; font-size: 13px; font-weight: 600; }
-    .proof-strip li { display: inline-flex; align-items: center; gap: 8px; }
-    .proof-strip li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 4px rgba(16,185,129,.12); }
 
+    /* ---------- Scorecard preview ---------- */
     .scorecard {
       background: var(--paper);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
       overflow: hidden;
     }
 
-    .scorecard-head { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .scorecard-head {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+      background: linear-gradient(180deg, #f2fbf6, #fff);
+    }
     .scorecard-head h2 { margin: 4px 0 0; font-size: 17px; letter-spacing: -0.01em; }
-    .scorecard-kicker { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .scorecard-kicker { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-ink); }
     .pill { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #f1f5f9; color: var(--muted); }
     .pill.live { background: #fee2e2; color: var(--live); }
 
     .team-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-bottom: 1px solid #f1f5f9; }
     .team-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .team-badge { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 10px; font-weight: 900; background: #eef2ff; color: var(--brand); flex: 0 0 auto; }
+    .team-badge { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 10px; font-weight: 900; background: var(--brand-soft); color: var(--brand); flex: 0 0 auto; }
     .team-badge.b { background: #fff7ed; color: var(--amber); }
     .team-name { font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .team-score { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 17px; white-space: nowrap; }
     .team-score span { color: var(--muted); font-size: 12px; font-weight: 600; margin-left: 4px; }
-    .batting { font-size: 9px; font-weight: 900; color: var(--good); background: #ecfdf5; padding: 3px 6px; border-radius: 5px; margin-left: 7px; letter-spacing: .06em; }
+    .batting { font-size: 9px; font-weight: 900; color: var(--good); background: var(--brand-soft); padding: 3px 6px; border-radius: 5px; margin-left: 7px; letter-spacing: .06em; }
 
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
     .metric { padding: 16px 18px; border-right: 1px solid var(--line); }
@@ -251,8 +312,8 @@
     .metric strong.flash { animation: scoreFlash .6s ease; }
     @keyframes scoreFlash { 40% { color: var(--brand); transform: scale(1.06); } }
 
-    .progress { height: 6px; background: #eef2f7; }
-    .progress i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .5s ease; }
+    .progress { height: 6px; background: #eaf3ee; }
+    .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--brand), #0ea5e9); transition: width .5s ease; }
 
     .score-body { padding: 18px 22px 22px; }
     .body-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
@@ -269,10 +330,11 @@
     th:not(:first-child), td:not(:first-child) { text-align: right; }
     .strike { color: var(--brand); font-weight: 800; }
 
-    .bowler-line { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; color: #475569; font-size: 13px; font-weight: 600; }
+    .bowler-line { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f6f9f7; color: #41544a; font-size: 13px; font-weight: 600; }
 
-    .panel { margin-top: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
-    .panel h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.02em; }
+    /* ---------- Sections ---------- */
+    .panel { margin-top: 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow-sm); }
+    .panel h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.025em; }
     .panel > p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
 
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -280,78 +342,179 @@
     .toolbar select { flex: 1 1 280px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
 
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; }
+    .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
+    .tile:hover { border-color: #bfe6cf; box-shadow: var(--shadow-md); }
     .tile b { display: block; font-size: 13px; }
     .tile code { display: block; margin: 8px 0 10px; color: var(--muted); font-size: 10px; word-break: break-all; }
-    .tile button { border: 1px solid var(--line); background: #f8fafc; border-radius: 7px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .tile button { border: 1px solid var(--line); background: #f8fafc; border-radius: 7px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; transition: .15s ease; }
+    .tile button:hover { background: var(--brand-soft); border-color: #bfe6cf; color: var(--brand-ink); }
+    .tile p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .step { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-    .step-num { width: 28px; height: 28px; border-radius: 8px; background: #eef2ff; color: var(--brand); display: grid; place-items: center; font-weight: 900; font-size: 12px; }
+    .step { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, #fff, #f7fbf9); }
+    .step-num { width: 30px; height: 30px; border-radius: 9px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 13px; box-shadow: 0 6px 14px rgba(18, 161, 80, .3); }
     .step h3 { margin: 12px 0 6px; font-size: 15px; }
     .step p { margin: 0; color: var(--muted); font-size: 13px; }
 
     .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; font-size: 13px; }
-    .status-grid div { padding: 10px 12px; background: #f8fafc; border-radius: 9px; }
+    .status-grid div { padding: 10px 12px; background: #f6f9f7; border-radius: 9px; }
     .status-grid b { float: right; color: var(--good); }
 
     footer { margin: 34px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 12px; }
 
-    @media (max-width: 920px) {
-      .hero { grid-template-columns: 1fr; gap: 34px; padding-top: 42px; }
-      .nav { display: none; }
-      .grid-3, .steps, .faq-grid { grid-template-columns: 1fr; }
-    }
-
-
     .stats-band { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin: 8px 0 10px; }
-    .stat-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 18px; box-shadow: 0 8px 24px rgba(15,23,42,.04); }
-    .stat-card strong { display: block; font-size: 28px; line-height: 1; letter-spacing: -0.04em; color: var(--ink); margin-bottom: 6px; }
+    .stat-card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px 18px; box-shadow: var(--shadow-sm);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #bfe6cf; }
+    .stat-card strong { display: block; font-size: 24px; line-height: 1.1; letter-spacing: -0.04em; color: var(--brand-ink); margin-bottom: 6px; }
     .stat-card span { color: var(--muted); font-size: 13px; font-weight: 600; }
+
     .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
-    .feature-card { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: linear-gradient(180deg,#fff,#fbfcff); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-    .feature-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(15,23,42,.06); border-color: #c7d2fe; }
-    .feature-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: #eef2ff; margin-bottom: 12px; }
+    .feature-card {
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+      background: linear-gradient(180deg, #fff, #fbfefc);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .feature-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #bfe6cf; }
+    .feature-icon {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      font-size: 20px; background: var(--brand-soft); margin-bottom: 14px;
+      border: 1px solid #d5f0e1;
+    }
     .feature-card h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: -0.01em; }
     .feature-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
     .section-head { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 18px; flex-wrap: wrap; }
     .section-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 620px; }
-    .eyebrow { display: inline-block; margin-bottom: 10px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-dark); }
-    .cta-band { margin-top: 18px; background: linear-gradient(135deg, #312e81, #4f46e5 55%, #7c3aed); color: #fff; border-radius: 22px; padding: 34px 28px; display: flex; justify-content: space-between; gap: 24px; align-items: center; box-shadow: 0 20px 45px rgba(79,70,229,.28); }
+    .eyebrow {
+      display: inline-block; margin-bottom: 10px; font-size: 11px; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--brand-ink);
+      background: var(--brand-soft); padding: 5px 10px; border-radius: 999px;
+    }
+
+    .cta-band {
+      margin-top: 18px;
+      background: linear-gradient(120deg, #075e33, #12a150 55%, #0ea5e9);
+      color: #fff; border-radius: 22px; padding: 38px 30px;
+      display: flex; justify-content: space-between; gap: 24px; align-items: center;
+      box-shadow: 0 24px 55px rgba(18, 161, 80, .3);
+      position: relative; overflow: hidden;
+    }
+    .cta-band::after {
+      content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+      pointer-events: none;
+    }
     .cta-band h2 { margin: 0 0 8px; font-size: clamp(26px,3.4vw,36px); letter-spacing: -0.03em; }
-    .cta-band p { margin: 0; color: rgba(255,255,255,.86); max-width: 620px; font-size: 15px; line-height: 1.7; }
-    .cta-band .btn { background: #fff; color: #312e81; border-color: #fff; }
-    .cta-band .btn:hover { background: #eef2ff; }
-    .cta-band .btn.ghost-light { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
-    .cta-band .btn.ghost-light:hover { background: rgba(255,255,255,.1); }
+    .cta-band p { margin: 0; color: rgba(255,255,255,.88); max-width: 620px; font-size: 15px; line-height: 1.7; }
+    .cta-band .btn { background: #fff; color: #075e33; border-color: #fff; }
+    .cta-band .btn:hover { background: #eefbf4; }
+    .cta-band .btn.ghost-light { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); box-shadow: none; }
+    .cta-band .btn.ghost-light:hover { background: rgba(255,255,255,.12); }
+
     .compare { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; align-items: stretch; }
-    .compare-card { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: #fff; }
+    .compare-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; background: #fff; }
     .compare-card h3 { margin: 0 0 10px; font-size: 17px; }
     .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
     .check-list li { position: relative; padding-left: 28px; color: #334155; font-size: 14px; line-height: 1.6; }
-    .check-list li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: #ecfdf5; color: #059669; font-size: 12px; font-weight: 900; display: grid; place-items: center; }
-    .quote { background: #f8fafc; border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .check-list li::before {
+      content: "✓"; position: absolute; left: 0; top: 0; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+      font-size: 12px; font-weight: 900; display: grid; place-items: center;
+    }
+    .quote { background: linear-gradient(160deg, #f2fbf6, #f8fafc); border: 1px solid #d5f0e1; border-radius: var(--radius); padding: 24px; }
     .quote p { margin: 0 0 12px; font-size: 15px; line-height: 1.75; color: #334155; }
     .quote b { font-size: 13px; color: var(--ink); }
     .quote span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-    @media (max-width: 920px) { .stats-band, .feature-grid, .compare { grid-template-columns: 1fr; } .cta-band { flex-direction: column; align-items: flex-start; } .trust { grid-template-columns: 1fr; gap: 10px; } }
-    .tile p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
     .faq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .faq-item { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .faq-item { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
+    .faq-item:hover { border-color: #bfe6cf; box-shadow: var(--shadow-md); }
     .faq-item h3 { margin: 0 0 6px; font-size: 15px; }
     .faq-item p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-    .seo-copy { margin-top: 34px; padding: 28px 0 0; border-top: 1px solid var(--line); color: #475569; font-size: 14px; }
+
+    .seo-copy { margin-top: 34px; padding: 28px 0 0; border-top: 1px solid var(--line); color: #41544a; font-size: 14px; }
     .seo-copy h2 { font-size: 20px; margin: 0 0 10px; color: var(--ink); letter-spacing: -0.02em; }
     .seo-copy p { margin: 0 0 10px; max-width: 900px; }
     .footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
     .footer-links a { color: var(--muted); text-decoration: none; }
     .footer-links a:hover { color: var(--brand); }
+
+    /* ---------- Login modal ---------- */
+    .modal {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(7, 30, 18, .55);
+      backdrop-filter: blur(4px);
+      display: grid; place-items: center;
+      padding: 20px;
+      animation: fadeIn .18s ease;
+    }
+    .modal[hidden] { display: none; }
+    @keyframes fadeIn { from { opacity: 0; } }
+    .modal-card {
+      width: min(400px, 100%);
+      background: #fff; border-radius: 20px; padding: 30px 28px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.3);
+      position: relative;
+      animation: popIn .22s cubic-bezier(.2, .9, .3, 1.3);
+    }
+    @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    .modal-card h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.03em; }
+    .modal-card .sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+    .modal-close {
+      position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;
+      border: 1px solid var(--line); background: #fff; border-radius: 9px;
+      font-size: 16px; cursor: pointer; color: var(--muted); line-height: 1;
+    }
+    .modal-close:hover { background: #f1f5f9; color: var(--ink); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px;
+      font: inherit; font-size: 14px; background: #fbfdfc; color: var(--ink);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .field input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(18, 161, 80, .14); background: #fff; }
+    .form-error { display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; font-weight: 600; }
+    .form-error.show { display: block; }
+    .modal-card .btn.primary { width: 100%; padding: 13px; font-size: 15px; }
+    .login-hint { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; font-weight: 600; text-align: center; }
+    .login-links { display: flex; justify-content: space-between; margin-top: 14px; font-size: 13px; }
+    .login-links a { color: var(--brand); font-weight: 700; text-decoration: none; }
+    .login-links a:hover { text-decoration: underline; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; gap: 34px; padding-top: 42px; }
+      .nav {
+        display: none;
+        position: absolute; top: 68px; left: 0; right: 0;
+        background: #fff; border-bottom: 1px solid var(--line);
+        flex-direction: column; align-items: stretch; gap: 0;
+        padding: 10px 16px 16px; box-shadow: var(--shadow-md);
+      }
+      .nav.open { display: flex; }
+      .nav a { padding: 12px 8px; border-bottom: 1px solid #f1f5f9; }
+      .nav .btn-link { margin-top: 10px; text-align: center; border-bottom: 0; }
+      .nav-toggle { display: block; }
+      .grid-3, .steps, .faq-grid, .stats-band, .feature-grid, .compare { grid-template-columns: 1fr; }
+      .cta-band { flex-direction: column; align-items: flex-start; }
+      .trust { grid-template-columns: 1fr; gap: 10px; }
+      .section-head { align-items: start; }
+    }
+
     @media (max-width: 560px) {
       .wrap, .topbar-inner { width: calc(100% - 24px); }
       .metrics { grid-template-columns: 1fr 1fr; }
       .metric:nth-child(2) { border-right: 0; }
       .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
       .team-row, .scorecard-head, .score-body { padding-left: 16px; padding-right: 16px; }
+      .panel { padding: 18px; }
+      h1 { font-size: 34px; }
+      .lede { font-size: 16px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -362,14 +525,16 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="logo"><img class="logo-img" src="/assets/mantra-logo.jpeg" alt="MantraStudio" /><div>Score Mantra<small>Cricket operations</small></div></div>
-      <nav class="nav" aria-label="Primary">
+      <a class="logo" href="/"><img class="logo-img" src="/assets/logo.png" alt="MantraStudio" /><div>Score Mantra<small>Cricket operations</small></div></a>
+      <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav class="nav" id="primaryNav" aria-label="Primary">
         <a href="#features">Features</a>
+        <a href="#tournaments">Tournaments</a>
         <a href="#overlays">Overlays</a>
-        <a href="#use-cases">Use cases</a>
         <a href="#faq">FAQ</a>
         <a href="/api-docs.html">API</a>
-        <a class="btn-link solid" href="/scorer">Open scorer</a>
+        <a class="btn-link" id="loginNavBtn" href="#" role="button">Login</a>
+        <a class="btn-link solid" href="/scorer">Start scoring</a>
       </nav>
     </div>
   </header>
@@ -388,8 +553,8 @@
         </ul>
         <div class="actions">
           <a class="btn primary" href="/scorer">Start scoring free</a>
+          <a class="btn soft" href="#" data-gate="/admin?tab=series&amp;focus=seriesName">Create tournament</a>
           <a class="btn" href="#features">Explore features</a>
-          <a class="btn" href="#overlays">View overlays</a>
         </div>
         <div class="trust">
           <div><b>Ball-by-ball</b>Fast, accurate scoring</div>
@@ -400,7 +565,7 @@
 
       <div class="scorecard" aria-label="Live cricket scorecard preview">
         <div class="scorecard-head">
-          <div><div class="scorecard-kicker">Live match centre</div><h2 id="matchTitle">Loading match...</g/h2></div>
+          <div><div class="scorecard-kicker">Live match centre</div><h2 id="matchTitle">Loading match...</h2></div>
           <span class="pill" id="statusChip">Loading</span>
         </div>
 
@@ -441,9 +606,9 @@
       <div class="stat-card"><strong>All-in-one</strong><span>Scoring, tournaments, stats, and reports</span></div>
     </section>
 
-    <section class="panel" id="use-cases" style="padding:20px 22px;">
-      <div class="section-head" style="margin-bottom:12px;">
-        <div><span class="eyebrow">Best for</span><h2 style="margin:0; font-size:24px;">Built for every cricket match</h2></div>
+    <section class="panel" id="use-cases">
+      <div class="section-head">
+        <div><span class="eyebrow">Best for</span><h2>Built for every cricket match</h2></div>
         <p>The go-to live cricket scoring app for organizers who want speed, accuracy, and a professional scorecard.</p>
       </div>
       <div class="actions" aria-label="Use cases">
@@ -458,7 +623,7 @@
 
     <section class="panel">
       <div class="section-head">
-        <div><span class="eyebrow">Live match centre</span><h2 style="margin:0;">Live cricket score feed</h2></div>
+        <div><span class="eyebrow">Live match centre</span><h2>Live cricket score feed</h2></div>
         <p>Follow a match in real time. Pick a game to see the live scorecard, run rate, target, and ball-by-ball updates.</p>
       </div>
       <div class="toolbar">
@@ -470,7 +635,7 @@
 
     <section class="panel" id="features">
       <div class="section-head">
-        <div><span class="eyebrow">Why teams choose Score Mantra</span><h2 style="margin:0;">Everything you need to run live cricket scoring</h2></div>
+        <div><span class="eyebrow">Why teams choose Score Mantra</span><h2>Everything you need to run live cricket scoring</h2></div>
         <p>Made for real match days - from local club cricket to streamed tournaments. One platform for scoring, scorecards, broadcasts, and stats.</p>
       </div>
       <div class="feature-grid">
@@ -480,6 +645,34 @@
         <article class="feature-card"><div class="feature-icon">🏆</div><h3>Tournaments &amp; points tables</h3><p>Manage series, teams, squads, fixtures, leaderboards, and points tables in one place.</p></article>
         <article class="feature-card"><div class="feature-icon">📊</div><h3>Reports &amp; player stats</h3><p>Generate full scorecards, PDF match reports, share graphics, and career stats automatically.</p></article>
         <article class="feature-card"><div class="feature-icon">📱</div><h3>Works on any device</h3><p>Install as a PWA and score from mobile or desktop with an offline-ready match-day workflow.</p></article>
+      </div>
+    </section>
+
+    <section class="panel" id="tournaments">
+      <div class="section-head">
+        <div><span class="eyebrow">Tournament management</span><h2>Run tournaments end to end</h2></div>
+        <p>Create a tournament in seconds, add teams and players, schedule fixtures, and keep the points table updated automatically after every match.</p>
+      </div>
+      <div class="compare">
+        <div class="compare-card">
+          <h3>What you get with tournament tools</h3>
+          <ul class="check-list">
+            <li>Quick tournament creation with season and series setup</li>
+            <li>Team rosters, playing XI, and player profiles per fixture</li>
+            <li>Automatic points table with wins, losses, and net run rate</li>
+            <li>Fixtures and match scheduling with live score links</li>
+            <li>Leaderboards and player stats across the whole tournament</li>
+          </ul>
+          <div class="actions" style="margin-top:18px;">
+            <a class="btn primary" href="#" data-gate="/admin?tab=series&amp;focus=seriesName">Create tournament</a>
+            <a class="btn" href="#" data-gate="/admin?tab=series">Open tournament admin</a>
+          </div>
+        </div>
+        <div class="quote">
+          <p>"Set up the whole tournament once - teams, players, fixtures - then every match flows straight into the live scorecard and points table."</p>
+          <b>Built for tournament organizers</b>
+          <span>Score Mantra by MantraStudio</span>
+        </div>
       </div>
     </section>
 
@@ -495,7 +688,7 @@
 
     <section class="panel">
       <div class="section-head">
-        <div><span class="eyebrow">Built for serious cricket coverage</span><h2 style="margin:0;">A better cricket score experience for everyone</h2></div>
+        <div><span class="eyebrow">Built for serious cricket coverage</span><h2>A better cricket score experience for everyone</h2></div>
         <p>Give scorers a fast tool, give players a clean scorecard, and give viewers a broadcast-quality live match.</p>
       </div>
       <div class="compare">
@@ -519,7 +712,7 @@
 
     <section class="panel" id="overlays">
       <div class="section-head">
-        <div><span class="eyebrow">Broadcast graphics</span><h2 style="margin:0;">OBS cricket overlay browser sources</h2></div>
+        <div><span class="eyebrow">Broadcast graphics</span><h2>OBS cricket overlay browser sources</h2></div>
         <p>Professional cricket streaming overlays. Use width 1920, height 1080, transparent background. Append <code>?match=&lt;matchId&gt;</code> to each URL.</p>
       </div>
       <div class="grid-3" id="overlayLinks"></div>
@@ -531,8 +724,8 @@
         <p>Start scoring for free and turn every game into a professional live cricket scorecard with broadcast overlays.</p>
       </div>
       <div class="actions">
-        <a class="btn primary" href="/scorer">Start scoring free</a>
-        <a class="btn ghost-light" href="/admin?tab=series&focus=seriesName">Create tournament</a>
+        <a class="btn" href="/scorer">Start scoring free</a>
+        <a class="btn ghost-light" href="#" data-gate="/admin?tab=series&amp;focus=seriesName">Create tournament</a>
         <button class="btn ghost-light" id="installAppBtn" type="button" hidden>Install app</button>
       </div>
     </section>
@@ -562,6 +755,7 @@
         <span>Score Mantra - Live cricket scoring, scorecards, and broadcast overlays</span>
         <div class="footer-links" style="margin-top:8px;">
           <a href="/scorer">Scorer</a>
+          <a href="/admin">Admin</a>
           <a href="/api-docs.html">API</a>
           <a href="#features">Features</a>
           <a href="#faq">FAQ</a>
@@ -570,6 +764,31 @@
       <span id="footerMeta">Socket connecting...</span>
     </footer>
   </main>
+
+  <div class="modal" id="loginModal" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="loginClose" type="button" aria-label="Close">✕</button>
+      <h2 id="loginTitle">Login</h2>
+      <p class="sub">Sign in as admin to manage tournaments, or as a scorer to record matches.</p>
+      <form id="loginForm" novalidate>
+        <div class="form-error" id="loginError"></div>
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="admin" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <button class="btn primary" id="loginSubmit" type="submit">Login</button>
+      </form>
+      <p class="login-hint">Default admin: <b>admin / admin123</b> &nbsp;·&nbsp; Scorer: <b>scorer / scorer123</b></p>
+      <div class="login-links">
+        <a href="/admin">Admin panel</a>
+        <a href="/scorer">Scorer app</a>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -584,9 +803,117 @@
       let matchId = C.getMatchId();
       let socket = null;
       let lastScore = '';
+      let pendingRedirect = null;
 
       const $ = (id) => document.getElementById(id);
 
+      /* ---------- Navigation ---------- */
+      $('navToggle').addEventListener('click', () => {
+        const nav = $('primaryNav');
+        const open = nav.classList.toggle('open');
+        $('navToggle').setAttribute('aria-expanded', String(open));
+      });
+      $('primaryNav').addEventListener('click', (event) => {
+        if (event.target.tagName === 'A') $('primaryNav').classList.remove('open');
+      });
+
+      /* ---------- Login modal ---------- */
+      const modal = $('loginModal');
+
+      function openLogin(redirect) {
+        pendingRedirect = redirect || null;
+        modal.hidden = false;
+        $('loginError').classList.remove('show');
+        setTimeout(() => $('loginUsername').focus(), 50);
+      }
+
+      function closeLogin() {
+        modal.hidden = true;
+        $('loginForm').reset();
+      }
+
+      function afterAuth(user, token) {
+        if (token) C.setToken(token);
+        const target = pendingRedirect
+          || (user && user.role === 'admin' ? '/admin' : '/scorer');
+        pendingRedirect = null;
+        closeLogin();
+        location.href = target;
+      }
+
+      async function refreshLoginState() {
+        const btn = $('loginNavBtn');
+        if (!C.getToken()) { btn.textContent = 'Login'; btn.dataset.auth = ''; return; }
+        try {
+          const { user } = await C.api('/auth/me');
+          if (user) {
+            btn.textContent = user.role === 'admin' ? 'Dashboard' : 'Scorer app';
+            btn.dataset.auth = '1';
+            btn.dataset.role = user.role;
+            btn.dataset.href = user.role === 'admin' ? '/admin' : '/scorer';
+          } else {
+            C.setToken('');
+            btn.textContent = 'Login';
+            btn.dataset.auth = '';
+          }
+        } catch {
+          btn.textContent = 'Login';
+          btn.dataset.auth = '';
+        }
+      }
+
+      $('loginNavBtn').addEventListener('click', (event) => {
+        event.preventDefault();
+        const btn = event.currentTarget;
+        if (btn.dataset.auth === '1') location.href = btn.dataset.href || '/admin';
+        else openLogin(null);
+      });
+
+      $('loginClose').addEventListener('click', closeLogin);
+      modal.addEventListener('click', (event) => { if (event.target === modal) closeLogin(); });
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closeLogin(); });
+
+      $('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const errorBox = $('loginError');
+        const submit = $('loginSubmit');
+        errorBox.classList.remove('show');
+        const username = $('loginUsername').value.trim();
+        const password = $('loginPassword').value;
+        if (!username || !password) {
+          errorBox.textContent = 'Please enter username and password';
+          errorBox.classList.add('show');
+          return;
+        }
+        submit.disabled = true;
+        submit.textContent = 'Logging in...';
+        try {
+          const result = await C.api('/auth/login', { method: 'POST', body: { username, password } });
+          afterAuth(result.user, result.token);
+        } catch (err) {
+          errorBox.textContent = err.message || 'Login failed';
+          errorBox.classList.add('show');
+          submit.disabled = false;
+          submit.textContent = 'Login';
+        }
+      });
+
+      document.querySelectorAll('[data-gate]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          const target = link.dataset.gate;
+          if (C.getToken()) {
+            C.api('/auth/me').then(({ user }) => {
+              if (user) location.href = target;
+              else openLogin(target);
+            }).catch(() => openLogin(target));
+          } else {
+            openLogin(target);
+          }
+        });
+      });
+
+      /* ---------- Overlay links ---------- */
       function renderLinks() {
         $('overlayLinks').innerHTML = overlays.map(([slug, label]) => {
           const url = `${location.origin}/overlay/${slug}?match=${encodeURIComponent(matchId)}`;
@@ -668,7 +995,7 @@
         renderBatters([state.striker, state.nonStriker].filter(Boolean));
         const bowler = state.bowler;
         $('bowlerSummary').textContent = bowler
-          ? `${bowler.name || 'Bowler'} â€” ${bowler.overs || 0} ov, ${bowler.runs || 0} runs, ${bowler.wickets || 0} wickets`
+          ? `${bowler.name || 'Bowler'} — ${bowler.overs || 0} ov, ${bowler.runs || 0} runs, ${bowler.wickets || 0} wickets`
           : 'No bowler selected';
         $('footerMeta').textContent = socket && socket.connected ? 'Socket connected - live' : 'Socket connecting...';
       }
@@ -677,7 +1004,7 @@
         const select = $('matchSelect');
         const matches = await C.api('/matches');
         select.innerHTML = matches.map((m) =>
-          `<option value="${m.id}" ${m.id === matchId ? 'selected' : ''}>${C.escapeHtml(m.title)} â€” ${C.escapeHtml(m.status)}</option>`
+          `<option value="${m.id}" ${m.id === matchId ? 'selected' : ''}>${C.escapeHtml(m.title)} — ${C.escapeHtml(m.status)}</option>`
         ).join('');
         select.dataset.previous = matchId;
         select.addEventListener('change', () => {
@@ -696,6 +1023,7 @@
       async function init() {
         await C.loadTheme();
         renderLinks();
+        refreshLoginState();
         await loadMatches();
         C.api(`/matches/${matchId}/state`).then(renderState).catch(() => {});
         C.api('/config').then((cfg) => {
@@ -720,10 +1048,7 @@
         $('installAppBtn').hidden = false;
       });
       $('installAppBtn').addEventListener('click', async () => {
-        if (!installPrompt) return;
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
+        await C.promptInstall();
         $('installAppBtn').hidden = true;
       });
       window.addEventListener('appinstalled', () => {

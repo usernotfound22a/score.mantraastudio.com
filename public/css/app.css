@@ -1,15 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Poppins:wght@500;700;900&family=Noto+Sans+Devanagari:wght@400;700&display=swap');
 
 :root {
-  --primary: #7c3aed;
+  --primary: #12a150;
   --secondary: #f59e0b;
-  --accent: #22d3ee;
-  --bg: #0b1020;
+  --accent: #38bdf8;
+  --bg: #06150e;
   --fg: #ffffff;
   --font: 'Roboto', sans-serif;
-  --panel: rgba(15, 23, 42, 0.88);
-  --panel-solid: #111827;
-  --border: rgba(148, 163, 184, 0.28);
+  --panel: rgba(9, 26, 17, 0.88);
+  --panel-solid: #0b1f15;
+  --border: rgba(148, 163, 184, 0.24);
   --success: #22c55e;
   --danger: #ef4444;
 }
@@ -20,7 +20,7 @@ html, body { margin: 0; padding: 0; font-family: var(--font); }
 
 body.dashboard {
   min-height: 100vh;
-  background: radial-gradient(circle at top left, #1e1b4b 0%, var(--bg) 55%);
+  background: radial-gradient(circle at top left, #07321e 0%, var(--bg) 55%);
   color: var(--fg);
 }
 
@@ -92,7 +92,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .hidden { display: none !important; }
 .badge {
   display: inline-flex; gap: 6px; align-items: center; padding: 3px 9px; border-radius: 999px;
-  background: rgba(124,58,237,.2); border: 1px solid rgba(124,58,237,.45); font-size: 11px; font-weight: 800;
+  background: rgba(18,161,80,.2); border: 1px solid rgba(18,161,80,.45); font-size: 11px; font-weight: 800;
 }
 .badge.live { background: rgba(239,68,68,.22); border-color: rgba(239,68,68,.6); }
 .table-wrap { overflow-x: auto; }
@@ -112,9 +112,9 @@ tbody tr:hover { background: rgba(148,163,184,.08); }
 /* Transparent OBS overlay helpers */
 .obs-root { width: 1920px; height: 1080px; background: transparent; overflow: hidden; position: relative; }
 .obs-root * { box-sizing: border-box; }
-.overlay-panel { background: linear-gradient(135deg, rgba(15,23,42,.94), rgba(30,27,75,.9)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 18px 60px rgba(0,0,0,.55); border-radius: 18px; }
+.overlay-panel { background: linear-gradient(135deg, rgba(6,21,14,.95), rgba(7,50,30,.92)); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 18px 60px rgba(0,0,0,.55); border-radius: 18px; }
 .overlay-hidden { display: none !important; }
-.glow { text-shadow: 0 0 18px rgba(124,58,237,.85); }
+.glow { text-shadow: 0 0 18px rgba(18,161,80,.85); }
 .team-chip { display: inline-flex; align-items: center; gap: 8px; }
 .team-logo { width: 38px; height: 38px; object-fit: contain; }
 .ball-dot {
@@ -122,8 +122,8 @@ tbody tr:hover { background: rgba(148,163,184,.08); }
   border-radius: 50%; font-weight: 800; font-size: 15px; background: rgba(255,255,255,.14);
   border: 1px solid rgba(255,255,255,.25);
 }
-.ball-dot.four { background: #2563eb; }
-.ball-dot.six { background: #7c3aed; }
+.ball-dot.four { background: #0ea5e9; }
+.ball-dot.six { background: #12a150; }
 .ball-dot.wicket { background: #dc2626; }
 
 @keyframes pop-in {
@@ -136,8 +136,8 @@ tbody tr:hover { background: rgba(148,163,184,.08); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes pulse-glow {
-  0%, 100% { filter: drop-shadow(0 0 8px rgba(124,58,237,.4)); }
-  50% { filter: drop-shadow(0 0 22px rgba(124,58,237,.95)); }
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(18,161,80,.4)); }
+  50% { filter: drop-shadow(0 0 22px rgba(18,161,80,.95)); }
 }
 @keyframes fade-out { to { opacity: 0; transform: scale(1.1); } }
 .animate-pop { animation: pop-in .5s cubic-bezier(.2,.9,.3,1.3) both; }
@@ -155,12 +155,12 @@ tbody tr:hover { background: rgba(148,163,184,.08); }
   min-height: 68px; border-radius: 14px; border: 1px solid var(--border); background: rgba(148,163,184,.14);
   color: inherit; font-size: 22px; font-weight: 900; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.key:active { transform: scale(.96); background: rgba(124,58,237,.45); }
+.key:active { transform: scale(.96); background: rgba(18,161,80,.5); }
 .key.extra { font-size: 14px; }
 .key.wicket-key { background: rgba(239,68,68,.85); color: white; }
 .key.undo-key { background: rgba(245,158,11,.85); color: #1f1300; }
-.key.swap-key { background: rgba(34,211,238,.7); color: #06202a; }
-.sticky-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(11,16,32,.96); border-top: 1px solid var(--border); padding: 10px 12px; z-index: 50; }
+.key.swap-key { background: rgba(56,189,248,.75); color: #06202a; }
+.sticky-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(6,21,14,.96); border-top: 1px solid var(--border); padding: 10px 12px; z-index: 50; }
 .sticky-bottom .row { max-width: 560px; margin: 0 auto; }
 body.light .sticky-bottom { background: rgba(255,255,255,.96); }
 

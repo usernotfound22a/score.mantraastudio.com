@@ -1,15 +1,38 @@
-﻿{
-  "name": "Score Mantra â€” Live Cricket Scorecard",
+{
+  "name": "Score Mantra — Live Cricket Scorecard",
   "short_name": "Score Mantra",
-  "description": "Live cricket scoring, scorecards, and OBS overlays.",
+  "description": "Live cricket scoring, scorecards, tournaments, and OBS overlays.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f6f7fb",
-  "theme_color": "#4f46e5",
+  "background_color": "#f6f9f7",
+  "theme_color": "#12a150",
   "lang": "en",
+  "dir": "ltr",
+  "categories": ["sports", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Score a match",
+      "short_name": "Score",
+      "url": "/scorer",
+      "description": "Open the ball-by-ball scorer"
+    },
+    {
+      "name": "Admin panel",
+      "short_name": "Admin",
+      "url": "/admin",
+      "description": "Manage tournaments, teams, and theme"
+    },
+    {
+      "name": "Live scorecard",
+      "short_name": "Live",
+      "url": "/",
+      "description": "Open the live match centre"
+    }
+  ],
   "icons": [
     {
       "src": "/favicon.svg",
@@ -27,7 +50,13 @@
       "src": "/assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

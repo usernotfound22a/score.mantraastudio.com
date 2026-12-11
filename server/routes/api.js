@@ -58,6 +58,11 @@ router.post('/auth/signup', wrap((req, res) => {
   return res.status(201).json(result);
 }));
 
+router.post('/auth/logout', (req, res) => {
+  res.clearCookie('cricket_token', { httpOnly: true, sameSite: 'lax' });
+  return res.json({ ok: true });
+});
+
 router.get('/auth/me', (req, res) => res.json({ user: auth.optionalUser(req) }));
 
 router.get('/users', adminAuth, (_req, res) =>

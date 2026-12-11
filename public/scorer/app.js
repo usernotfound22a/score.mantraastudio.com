@@ -534,6 +534,11 @@
           }
         }
       });
+      if (match.queued) {
+        showToast('Match saved offline - will sync');
+        await refreshCatalog();
+        return;
+      }
       showToast('Match created');
       const nextState = await api(`/matches/${encodeId(match.id)}/state`);
       handleLoadedState(nextState, false);
@@ -559,6 +564,12 @@
       return matchState;
     } catch (error) {
       if (error.status === 401) return null;
+      const cached = loadCachedState(id);
+      if (cached && (isNetworkError(error) || error.status >= 500)) {
+        handleLoadedState(cached, false);
+        showToast('Offline - showing saved match');
+        return cached;
+      }
       if (announce) showToast(error.message || 'Match not found', true);
       return null;
     }
@@ -572,8 +583,9 @@
     state.localBowlerId = matchState.bowler && matchState.bowler.id ? matchState.bowler.id : null;
     window.history.replaceState(null, '', `?match=${encodeId(state.matchId)}`);
     state.current = matchState;
+    saveCachedState(matchState);
     closeAllSheets();
-    updateScoreView(matchState);
+    renderCurrent();
     if (matchState.match.status === 'setup') {
       renderStartPanel(matchState);
       $('startPanel').classList.remove('hidden');
@@ -629,7 +641,8 @@
       state.localBowlerId = bowlerId;
       $('startPanel').classList.add('hidden');
       showScreen('score');
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Match started');
       flushQueue();
     } catch (error) {
@@ -649,16 +662,68 @@
       state.localBowlerId = null;
     }
     state.current = matchState;
+    saveCachedState(matchState);
     if (matchState.bowler && matchState.bowler.id) state.localBowlerId = matchState.bowler.id;
     if (matchState.match.status !== 'setup' && $('scoreScreen').classList.contains('hidden')) {
       showScreen('score');
     }
-    updateScoreView(matchState);
+    renderCurrent();
   }
 
   function setBusy(value) {
     state.busy = Boolean(value);
-    if (state.current) updateScoreView(state.current);
+    if (state.current) renderCurrent();
+  }
+
+  function applyBallToView(view, entry) {
+    const expected = expectedBall(entry);
+    const innings = view.innings || (view.innings = {});
+    const illegal = expected.extraType === 'wide' || expected.extraType === 'no_ball';
+    innings.runs = Number(innings.runs || 0) + expected.total;
+    if (expected.wicket) innings.wickets = Number(innings.wickets || 0) + 1;
+    if (!illegal) innings.balls = Number(innings.balls || 0) + 1;
+    innings.overs = `${Math.floor(Number(innings.balls || 0) / 6)}.${Number(innings.balls || 0) % 6}`;
+    const lastBalls = Array.isArray(innings.lastBalls) ? innings.lastBalls.slice() : [];
+    lastBalls.push(expected.wicket ? 'W' : String(expected.total || 0));
+    innings.lastBalls = lastBalls.slice(-6);
+    const striker = view.striker || {};
+    striker.runs = Number(striker.runs || 0) + expected.batterRuns;
+    striker.ballsFaced = Number(striker.ballsFaced || 0) + (illegal ? 0 : 1);
+    view.striker = striker;
+    if (view.bowler) {
+      view.bowler.runs = Number(view.bowler.runs || 0) + expected.batterRuns;
+      if (expected.wicket) view.bowler.wickets = Number(view.bowler.wickets || 0) + 1;
+    }
+    if (expected.batterRuns % 2 === 1) {
+      const previous = view.striker;
+      view.striker = view.nonStriker || {};
+      view.nonStriker = previous;
+      innings.striker_id = view.striker.id;
+      innings.non_striker_id = view.nonStriker.id;
+      if (Array.isArray(innings.batters)) {
+        innings.batters.forEach((batter) => {
+          batter.onStrike = String(batter.id) === String(innings.striker_id);
+        });
+      }
+    }
+  }
+
+  function withQueuedBalls(base) {
+    if (!base) return base;
+    let view;
+    try {
+      view = JSON.parse(JSON.stringify(base));
+    } catch {
+      return base;
+    }
+    const pending = loadQueue().filter((entry) => !isBallApplied(entry));
+    pending.forEach((entry) => applyBallToView(view, entry));
+    return view;
+  }
+
+  function renderCurrent() {
+    if (!state.current) return;
+    updateScoreView(withQueuedBalls(state.current));
   }
 
   function ballDotClass(label) {
@@ -938,7 +1003,8 @@
       state.current = nextState;
       state.localBowlerId = bowlerId;
       closeSheet('bowlerSheet');
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Bowler set');
       flushQueue();
     } catch (error) {
@@ -969,7 +1035,8 @@
       state.current = nextState;
       state.localBowlerId = bowlerId;
       closeSheet('nextInningsSheet');
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Next innings started');
       flushQueue();
     } catch (error) {
@@ -991,7 +1058,8 @@
         }
       });
       state.current = nextState;
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Result saved');
     } catch (error) {
       showToast(error.message || 'Could not save result', true);
@@ -1008,7 +1076,8 @@
         method: 'POST'
       });
       state.current = nextState;
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Super Over created');
     } catch (error) {
       showToast(error.message || 'Could not create Super Over', true);
@@ -1025,7 +1094,8 @@
     try {
       const nextState = await api(`/matches/${encodeId(state.matchId)}/state`);
       state.current = nextState;
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Score refreshed');
       flushQueue();
     } catch (error) {
@@ -1036,7 +1106,7 @@
   async function changeLanguage(language) {
     C.setLanguage(language);
     $('langSelect').value = language;
-    if (state.current) updateScoreView(state.current);
+    if (state.current) renderCurrent();
     if (!state.token) return;
     try {
       await api('/language', { method: 'POST', body: { language } });
@@ -1057,7 +1127,8 @@
     try {
       const nextState = await api(`/matches/${encodeId(state.matchId)}/swap`, { method: 'POST' });
       state.current = nextState;
-      updateScoreView(nextState);
+      saveCachedState(nextState);
+      renderCurrent();
       showToast('Batsmen swapped');
     } catch (error) {
       showToast(error.message || 'Swap failed', true);
@@ -1072,6 +1143,23 @@
 
   function appliedKey() {
     return `cricket_ball_ids_${state.matchId}`;
+  }
+
+  function matchStateKey(id) {
+    return `cricket_saved_state_${id}`;
+  }
+
+  function saveCachedState(matchState) {
+    if (!matchState || !matchState.match || !matchState.match.id) return;
+    localStorage.setItem(matchStateKey(matchState.match.id), JSON.stringify(matchState));
+  }
+
+  function loadCachedState(id) {
+    try {
+      return JSON.parse(localStorage.getItem(matchStateKey(id)) || 'null');
+    } catch {
+      return null;
+    }
   }
 
   function loadQueue() {
@@ -1090,7 +1178,7 @@
     state.queue = Array.isArray(queue) ? queue : [];
     localStorage.setItem(queueKey(), JSON.stringify(state.queue));
     refreshQueueBadge();
-    if (state.current) updateScoreView(state.current);
+    if (state.current) renderCurrent();
   }
 
   function getAppliedIds() {
@@ -1225,7 +1313,8 @@
       if (!illegal && beforeBalls % 6 !== 0 && afterBalls % 6 === 0) state.localBowlerId = null;
       if (result.state.bowler && result.state.bowler.id) state.localBowlerId = result.state.bowler.id;
       state.current = result.state;
-      updateScoreView(result.state);
+      saveCachedState(result.state);
+      renderCurrent();
     }
     (result.events || []).forEach((event) => {
       const label = event && event.label;
@@ -1311,7 +1400,8 @@
       const result = await api(`/matches/${encodeId(state.matchId)}/undo`, { method: 'POST' });
       if (result && result.state) {
         state.current = result.state;
-        updateScoreView(result.state);
+        saveCachedState(result.state);
+        renderCurrent();
       }
       showToast('Last ball undone');
     } catch (error) {

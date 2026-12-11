@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.png" type="image/png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#12a150" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Toss and Playing XI Overlay</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/css/app.css">
@@ -81,7 +86,7 @@
         '<span class="ts-name">' + OV.safeText(p.name || 'Player') + '</span>' +
         '<span class="ts-role">' + OV.safeText(String(p.role || 'player').replace(/_/g, ' ')) + '</span></div>';
     }).join('') : '<div class="ts-empty">Playing XI not announced</div>';
-    return '<div class="ts-team-head" style="--team-color:' + OV.safeColor(team.color, '#7c3aed') + '">' +
+    return '<div class="ts-team-head" style="--team-color:' + OV.safeColor(team.color, '#12a150') + '">' +
       OV.teamLogo({ id: team.id, name: team.name, short_name: team.short_name, color: team.color, logo_url: team.logo_url }, { theme: theme, size: 48 }) +
       '<span class="ts-team-name">' + OV.safeText(teamName(team)) + '</span>' +
       '<span class="ts-team-tag">' + (tossWinner ? 'Toss winner' : batting ? 'Batting first' : 'Bowling first') + '</span></div>' + rows;

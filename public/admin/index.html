@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="/favicon.png" type="image/png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#12a150" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Score Mantra" />
   <title>Admin | Cricket Live</title>
+  <meta name="robots" content="noindex, nofollow" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/app.css">
   <style>
@@ -40,7 +49,7 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <span class="ball"></span>
+        <img class="ball" src="/assets/logo.png" alt="Score Mantra" style="object-fit:cover;border-radius:8px;">
         <div>Admin<small>Cricket live control center</small></div>
       </div>
       <nav class="nav" aria-label="Main navigation">
@@ -51,6 +60,7 @@
           <div class="menu-pop card" id="navOverlays"></div>
         </details>
         <a class="btn small" href="/api-docs.html">API Docs</a>
+        <button class="btn small" data-install-app type="button" hidden>Install app</button>
         <button id="darkToggle" class="btn small" type="button">Light</button>
         <button id="logoutBtn" class="btn small danger" type="button">Logout</button>
       </nav>
@@ -242,10 +252,10 @@
           <div class="card">
             <h2>Theme settings</h2>
             <div class="grid cols-2 form-grid">
-              <div><label for="themePrimary">Primary</label><input id="themePrimary" type="color" value="#7c3aed"></div>
+              <div><label for="themePrimary">Primary</label><input id="themePrimary" type="color" value="#12a150"></div>
               <div><label for="themeSecondary">Secondary</label><input id="themeSecondary" type="color" value="#f59e0b"></div>
-              <div><label for="themeAccent">Accent</label><input id="themeAccent" type="color" value="#22d3ee"></div>
-              <div><label for="themeBackground">Background</label><input id="themeBackground" type="color" value="#0b1020"></div>
+              <div><label for="themeAccent">Accent</label><input id="themeAccent" type="color" value="#38bdf8"></div>
+              <div><label for="themeBackground">Background</label><input id="themeBackground" type="color" value="#06150e"></div>
               <div><label for="themeText">Text</label><input id="themeText" type="color" value="#ffffff"></div>
               <div>
                 <label for="themeFont">Font</label>

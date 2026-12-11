@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.png" type="image/png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#12a150" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <title>Score Bar Overlay</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/css/app.css">
@@ -15,7 +20,7 @@
     position:absolute; left:0; right:0; bottom:34px; height:178px;
     display:flex; align-items:center; gap:34px; padding:0 46px;
     background:linear-gradient(90deg, rgba(8,12,26,.96) 0%, rgba(20,25,52,.95) 48%, rgba(8,12,26,.96) 100%);
-    border-top:3px solid var(--primary,#7c3aed);
+    border-top:3px solid var(--primary,#12a150);
     box-shadow:0 -16px 46px rgba(0,0,0,.6);
   }
   .sb-bar::after { content:''; position:absolute; left:46px; right:46px; bottom:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent,#22d3ee),transparent); opacity:.6; }
@@ -24,7 +29,7 @@
   .sb-team.right { flex-direction:row-reverse; text-align:right; }
   .sb-team-name { font-size:30px; font-weight:900; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
   .sb-team-sub { font-size:14px; opacity:.62; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-  .sb-team-stripe { width:6px; height:66px; border-radius:6px; background:var(--primary,#7c3aed); flex:0 0 6px; }
+  .sb-team-stripe { width:6px; height:66px; border-radius:6px; background:var(--primary,#12a150); flex:0 0 6px; }
   .sb-vs { font-size:15px; font-weight:900; opacity:.45; letter-spacing:.18em; }
   .sb-score-wrap { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; }
   .sb-batting { font-size:15px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent,#22d3ee); opacity:.9; margin-bottom:2px; }
@@ -41,7 +46,7 @@
   #sb-status.complete { background:rgba(34,197,94,.9); color:#06250f; }
   #sb-statusText { font-size:18px; font-weight:700; opacity:.9; overflow:hidden; text-overflow:ellipsis; }
   .sb-badges { display:flex; gap:8px; min-height:26px; }
-  .sb-badge { padding:3px 12px; border-radius:999px; font-size:13px; font-weight:900; letter-spacing:.08em; border:1px solid rgba(255,255,255,.3); background:rgba(124,58,237,.3); }
+  .sb-badge { padding:3px 12px; border-radius:999px; font-size:13px; font-weight:900; letter-spacing:.08em; border:1px solid rgba(255,255,255,.3); background:rgba(18,161,80,.3); }
   .sb-badge.freehit { background:rgba(245,158,11,.25); border-color:rgba(245,158,11,.65); color:#fde68a; }
   .sb-dots { display:flex; gap:8px; justify-content:flex-end; align-items:center; min-height:36px; }
   .sb-dots .ball-dot { width:36px; height:36px; font-size:15px; }
@@ -146,7 +151,7 @@
     if (teamSigs[which] !== sig) {
       teamSigs[which] = sig;
       document.getElementById(logoId).innerHTML = OV.teamLogo(teamData, { theme: theme, size: 52 });
-      document.getElementById(stripeId).style.background = OV.safeColor(teamData.color, '#7c3aed');
+      document.getElementById(stripeId).style.background = OV.safeColor(teamData.color, '#12a150');
     }
   }
 

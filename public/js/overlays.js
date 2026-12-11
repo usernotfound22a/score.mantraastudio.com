@@ -25,7 +25,7 @@
     var color = String(value === null || value === undefined ? '' : value).trim();
     if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) return color;
     if (/^rgba?\([\d\s.,%]+\)$/i.test(color)) return color;
-    return fallback || '#7c3aed';
+    return fallback || '#12a150';
   }
 
   function ensureStyles() {
@@ -33,9 +33,9 @@
     var style = document.createElement('style');
     style.id = 'ov-shared-styles';
     style.textContent = [
-      '.ov-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:52px;height:52px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06);border:2px solid var(--team-color,#7c3aed)}',
+      '.ov-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:52px;height:52px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06);border:2px solid var(--team-color,#12a150)}',
       '.ov-logo img{width:100%;height:100%;object-fit:contain}',
-      '.ov-logo-fallback{font-weight:900;font-size:20px;letter-spacing:.02em;color:#fff;background:var(--team-color,#7c3aed)}',
+      '.ov-logo-fallback{font-weight:900;font-size:20px;letter-spacing:.02em;color:#fff;background:var(--team-color,#12a150)}',
       '.ov-ball.extra{background:rgba(245,158,11,.85);border-color:rgba(253,230,138,.7);font-size:12px;color:#1f1300}',
       '.ov-spinner-wrap{display:flex;align-items:center;justify-content:center;gap:14px;min-height:80px;font-size:20px;font-weight:700;letter-spacing:.02em}',
       '.ov-spinner{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:var(--accent,#22d3ee);animation:ov-spin .8s linear infinite}',
@@ -52,7 +52,7 @@
     var theme = opts.theme || {};
     var logos = theme.teamLogos || {};
     var url = safeUrl(logos[t.id] || t.logo_url || t.logoUrl || '');
-    var color = safeColor(t.color || t.team_color, '#7c3aed');
+    var color = safeColor(t.color || t.team_color, '#12a150');
     var source = t.short_name || t.shortName || t.name || 'TM';
     var label = safeText(source);
     var initials = safeText(String(source).replace(/[^a-z0-9]/gi, '').slice(0, 3).toUpperCase() || 'TM');
